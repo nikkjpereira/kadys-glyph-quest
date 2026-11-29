@@ -4,10 +4,11 @@
 
 A gemstone-and-glyph match-3 adventure with four themed worlds: Runes, Egypt, East Asia, and Mixed. The new visual identity is **Runefall** with the tagline **Match. Discover. Awaken.**. The internal package ID is intentionally unchanged for continuity.
 
-## v0.7.5 — Combined feature release in validation
+## Branches and builds
 
-The former v0.7.2 cleanup is bundled into **v0.7.5**. The feature branch implements relic unlock animations, restoration feedback, cleaner Home navigation, corrected menu backgrounds, powered gems (double-tap to activate), connected world maps and eight offline achievements. The gameplay and signing pipeline are being validated before publishing APKs. Existing saves and package IDs remain compatible. Monetization is still scheduled for v0.8.0.
-See [the v0.7.5 combined implementation plan](docs/v0.7.5-combined-release-plan.md).
+- `main` tracks the published game. [v0.7.5 downloads](https://github.com/nikkjpereira/kadys-glyph-quest/releases/tag/v0.7.5) include both standalone Android APKs.
+- `develop` contains ongoing work for the next release. The first v0.8 playtest adds an optional offline bonus rescue after the free rescue. To build this playtest, run **Build Android APK** on `develop` with **rescue_preview** enabled.
+- Historical branch tips are preserved under `archive/branches/` tags. Version tags identify published releases.
 
 ## New visuals in v0.7.0
 

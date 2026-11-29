@@ -1,9 +1,9 @@
-name: Runefall v0.7.5 Feature Validation
+name: Validate develop
 on:
   workflow_dispatch:
   push:
     branches:
-      - feature/runefall-v0.7.5-navigation-rewards
+      - develop
 permissions:
   contents: read
 jobs:
@@ -35,6 +35,13 @@ jobs:
           timeout 50s godot --headless --path . --script res://tests/rewards_v075.gd 2>&1 | tee build/rewards-v075.log
           grep -q "PASS: V0.7.5 REWARDS" build/rewards-v075.log
           if grep -E "SCRIPT ERROR|V075 FAIL" build/rewards-v075.log; then exit 1; fi
+      - name: Special gems and optional rescue
+        run: |
+          set -o pipefail
+          timeout 70s godot --headless --path . --script res://tests/specials_v075.gd 2>&1 | tee build/specials.log
+          grep -q "PASS: V0.7.5 SPECIALS" build/specials.log
+          timeout 60s godot --headless --path . --script res://tests/rewarded_rescue.gd 2>&1 | tee build/rescue.log
+          grep -q "PASS: REWARDED RESCUE" build/rescue.log
       - name: Screenshot phone and tablet
         run: |
           sudo apt-get update -qq
