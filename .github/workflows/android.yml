@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      rescue_preview:
+        description: Build the offline rewarded-rescue playtest for the Preview app
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +51,12 @@ jobs:
           mkdir -p build
           godot --headless --path . --editor --import 2>&1 | tee build/import.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" build/import.log; then exit 1; fi
+
+      - name: Test optional rewarded rescue and save continuity
+        run: |
+          timeout 60s godot --headless --path . --script res://tests/rewarded_rescue.gd 2>&1 | tee build/rewarded-rescue.log
+          grep -q 'PASS: REWARDED RESCUE' build/rewarded-rescue.log
+          if grep -E "SCRIPT ERROR|^ERROR:" build/rewarded-rescue.log; then exit 1; fi
 
       - name: Gameplay smoke test
         run: |
@@ -142,7 +153,23 @@ jobs:
             printf 'export/android/java_sdk_path = "%s"\n' "$JAVA_HOME"
           } > "$HOME/.config/godot/editor_settings-4.tres"
 
+      - name: Configure rescue playtest and Preview signing
+        if: inputs.rescue_preview
+        env:
+          PREVIEW_KEYSTORE: ${{ secrets.KADY_SIGNING_KEYSTORE_B64 }}
+        run: |
+          printf '%s' "$PREVIEW_KEYSTORE" | base64 -d > "$RUNNER_TEMP/kady-debug.keystore"
+          sed -i \
+            -e 's/custom_features=""/custom_features="rewarded_rescue_preview"/' \
+            -e 's/com.nefariousmedia.kadysglyphquest/com.nefariousmedia.runefall.preview/' \
+            -e 's/version\/code=12/version\/code=13/' \
+            -e 's/version\/name="0.7.5"/version\/name="0.8.0-rescue.1"/' export_presets.cfg
+          sed -i 's/const VERSION := "0.7.5"/const VERSION := "0.8.0-rescue.1"/' scripts/brand_config.gd
+          curl --fail --silent --show-error --location -o "$RUNNER_TEMP/previous-preview.apk" \
+            https://github.com/nikkjpereira/kadys-glyph-quest/releases/download/v0.7.5/runefall-v0.7.5-preview.apk
+
       - name: Create temporary debug signing key
+        if: ${{ !inputs.rescue_preview }}
         run: |
           mkdir -p build
           keytool -genkeypair -keystore "$RUNNER_TEMP/kady-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -186,6 +213,17 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$APK"
           sha256sum "$APK"
 
+      - name: Verify playtest identity and upgrade signature
+        if: inputs.rescue_preview
+        run: |
+          apk=build/runefall-v0.7.5-debug.apk
+          build_tools="$ANDROID_HOME/build-tools/35.0.1"
+          "$build_tools/aapt" dump badging "$apk" > build/playtest-package.txt
+          grep -q "name='com.nefariousmedia.runefall.preview' versionCode='13' versionName='0.8.0-rescue.1'" build/playtest-package.txt
+          "$build_tools/apksigner" verify --print-certs "$RUNNER_TEMP/previous-preview.apk" | grep 'certificate SHA-256 digest:' > build/previous-cert.txt
+          grep 'certificate SHA-256 digest:' build/signatures.txt > build/playtest-cert.txt
+          diff build/previous-cert.txt build/playtest-cert.txt
+
       - name: Enable KVM for Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -204,13 +242,19 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            adb install --no-incremental build/runefall-v0.7.5-debug.apk
-            adb shell pm path com.nefariousmedia.kadysglyphquest
+            if [ -f "$RUNNER_TEMP/previous-preview.apk" ]; then adb install --no-incremental "$RUNNER_TEMP/previous-preview.apk"; fi
+            adb install -r --no-incremental build/runefall-v0.7.5-debug.apk
+            adb shell pm path ${{ inputs.rescue_preview && 'com.nefariousmedia.runefall.preview' || 'com.nefariousmedia.kadysglyphquest' }} | grep '^package:'
+
+
+      - name: Name the standalone playtest APK
+        if: inputs.rescue_preview
+        run: mv build/runefall-v0.7.5-debug.apk build/runefall-v0.8.0-rescue.1-preview.apk
 
       - name: Make APK available to testers
         uses: actions/upload-artifact@v4
         with:
-          name: Runefall-Android-v0.7.5
-          path: build/runefall-v0.7.5-debug.apk
+          name: ${{ inputs.rescue_preview && 'Runefall-Rescue-Preview' || 'Runefall-Android-v0.7.5' }}
+          path: build/*.apk
           if-no-files-found: error
           retention-days: 30

@@ -99,6 +99,9 @@ var last_action_at := 0
 var status_message := "Match three or more identical glyphs!"
 var earned_stars := 0
 var recovery_used := false
+var bonus_rescue_used := false
+var confirming_test_reward := false
+var rescue_preview_enabled := OS.has_feature("debug") and OS.has_feature("rewarded_rescue_preview")
 var ui_font: Font
 var display_font: Font
 var art: Dictionary = {}
@@ -951,9 +954,9 @@ func _draw_recovery() -> void:
     _fancy("NO MATCHES REMAIN",360,520,34)
     _label("You've cleared %.0f%% of the gems." % QuestProgress.clear_rate(start_gems,QuestRules.remaining(board)),360,596,24,CREAM,true)
     _label("Reach 75% to complete the level.",360,651,21,GOLD,true)
-    _label("Your first recovery is FREE. No ads.",360,695,20,CREAM,true)
-    _button(Rect2(109,751,502,82),"FREE RESCUE",true,29)
-    _button(Rect2(109,856,502,73),"RETRY LEVEL",false,25)
+    _label(_rescue_description(),360,695,20,CREAM,true)
+    _button(Rect2(109,751,502,82),_rescue_action_label(),true,29)
+    _button(Rect2(109,856,502,73),_rescue_secondary_label(),false,25)
 
 func _draw_tutorial() -> void:
     _modal(0.73)
@@ -1075,7 +1078,10 @@ func _back() -> void:
             state="paused"
             _save_current()
         "recovery":
-            _skip_recovery()
+            if confirming_test_reward:
+                confirming_test_reward=false
+            else:
+                _skip_recovery()
         "relic_reveal":
             _finish_relic_reward(false)
         "paused":
@@ -1208,9 +1214,9 @@ func _touch_result(p: Vector2) -> void:
 
 func _touch_recovery(p: Vector2) -> void:
     if _inside(p,109,751,502,82):
-        _free_recovery()
+        _rescue_action()
     elif _inside(p,109,856,502,73):
-        _start_level(world_index,level)
+        _rescue_secondary_action()
 
 func _touch_game(start: Vector2, p: Vector2) -> void:
     if mode=="quest" and _eligible_stars()>0 and _inside(p,175,1346,370,65):
@@ -1326,6 +1332,8 @@ func _configure_level(w: int, lvl: int) -> void:
     threshold_flash_age=0.0
     victory_spark_age=0.0
     recovery_used=false
+    bonus_rescue_used=false
+    confirming_test_reward=false
     sparkles.clear()
     popups.clear()
     fall_ghosts.clear()
@@ -1376,6 +1384,7 @@ func _resume_saved() -> bool:
     reference_moves=maxi(1,int(current.get("reference_moves",12)))
     boosters_used=maxi(0,int(current.get("boosters_used",0)))
     recovery_used=bool(current.get("recovery_used",false))
+    bonus_rescue_used=bool(current.get("bonus_rescue_used",false))
     score = maxi(0, int(current.get("score", 0)))
     moves_left = maxi(0, int(current.get("moves", 25)))
     moves_used = maxi(0, int(current.get("moves_used", 0)))
@@ -1404,7 +1413,7 @@ func _save_current() -> void:
         "mode": mode,"board_version":6,"world": world_index, "level": level, "board": board.duplicate(),
         "locks":locks.duplicate(),"seal_types":seal_types.duplicate(),"powers":powers.duplicate(),"relic":current_relic,
         "reference_moves":reference_moves,"boosters_used":boosters_used,
-        "recovery_used":recovery_used,
+        "recovery_used":recovery_used,"bonus_rescue_used":bonus_rescue_used,
         "score": score, "moves": moves_left, "moves_used": moves_used,
         "start_gems": start_gems, "collected": collected,
         "hints": hints_left, "shuffles": shuffles_left, "hammers": hammers_left,
@@ -1732,9 +1741,9 @@ func _finish_or_save() -> void:
         elif QuestRules.legal_moves(board,locks).is_empty() and not _has_usable_special():
             if stars>0:
                 _complete_quest()
-            elif not recovery_used:
+            elif not recovery_used or (rescue_preview_enabled and not bonus_rescue_used):
                 state="recovery"
-                status_message="No legal matches remain. One FREE rescue is available."
+                status_message=_rescue_description()
                 _save_current()
             else:
                 state="failure"
@@ -1782,10 +1791,47 @@ func _claim_qualified() -> void:
     if state=="playing" and mode=="quest" and QuestProgress.qualifies(start_gems,QuestRules.remaining(board)):
         _complete_quest()
 
+func _rescue_description() -> String:
+    if not recovery_used:
+        return "Your first rescue is free."
+    if confirming_test_reward:
+        return "Finish this offline test to claim one rescue."
+    return "Optional extra rescue • offline reward test"
+
+func _rescue_action_label() -> String:
+    if not recovery_used:
+        return "FREE RESCUE"
+    return "FINISH TEST & RESCUE" if confirming_test_reward else "TRY TEST REWARD"
+
+func _rescue_secondary_label() -> String:
+    return "CANCEL TEST" if confirming_test_reward else "RETRY LEVEL"
+
+func _rescue_secondary_action() -> void:
+    if confirming_test_reward:
+        confirming_test_reward=false
+    else:
+        _start_level(world_index,level)
+
+func _rescue_action() -> void:
+    if state!="recovery" or mode!="quest":
+        return
+    if not recovery_used:
+        _free_recovery()
+    elif rescue_preview_enabled and not bonus_rescue_used:
+        if confirming_test_reward:
+            confirming_test_reward=false
+            bonus_rescue_used=true
+            _apply_rescue("BONUS RESCUE")
+        else:
+            confirming_test_reward=true
+
 func _free_recovery() -> void:
     if state!="recovery" or mode!="quest" or recovery_used:
         return
     recovery_used=true
+    _apply_rescue("FREE RESCUE")
+
+func _apply_rescue(label: String) -> void:
     boosters_used+=1
     # Free, no ads, no gems purchased. Prefer reshuffle that creates a legal
     # match without introducing any new gems or changing sealed states.
@@ -1793,7 +1839,7 @@ func _free_recovery() -> void:
     if not candidate.is_empty():
         board=candidate
         state="playing"
-        status_message="FREE RESCUE! A new match is available."
+        status_message=label+"! A new match is available."
         hint_cells.clear()
         _reset_idle()
         _save_current()
@@ -1804,6 +1850,7 @@ func _free_recovery() -> void:
         for idx in range(board.size()):
             if board[idx]>=0 and (locks.is_empty() or locks[idx]==0):
                 board[idx]=QuestRules.EMPTY
+                powers[idx]=0
                 if locks.size()==64:locks[idx]=0
                 if seal_types.size()==64:seal_types[idx]=0
                 removed+=1
@@ -1812,13 +1859,14 @@ func _free_recovery() -> void:
             for idx in range(board.size()):
                 if board[idx]>=0:
                     board[idx]=QuestRules.EMPTY
+                    powers[idx]=0
                     if locks.size()==64:locks[idx]=0
                     if seal_types.size()==64:seal_types[idx]=0
                     removed+=1
                     if removed==3:break
-        QuestRules.settle(board,locks,seal_types)
+        QuestRules.settle(board,locks,seal_types,powers)
         state="playing"
-        status_message="FREE RESCUE removed %d gems." % removed
+        status_message="%s removed %d gems." % [label,removed]
         _finish_or_save()
     queue_redraw()
 
@@ -2216,7 +2264,7 @@ func _draw_portrait_tablet_game() -> void:
 func _draw_portrait_tablet_overlay()->void:
     _rect(Rect2(0,0,900,1440),Color(.02,.01,.07,.75),0)
     _panel(Rect2(111,390,678,624),Color("#37214c"),true)
-    _fancy("QUEST PAUSED" if state=="paused" else "PERFECT CLEAR" if state=="victory" else "NO MOVES LEFT" if state=="failure" else "HOW TO PLAY",450,482,40)
+    _fancy("NO MATCHES REMAIN" if state=="recovery" else "QUEST PAUSED" if state=="paused" else "PERFECT CLEAR" if state=="victory" else "NO MOVES LEFT" if state=="failure" else "HOW TO PLAY",450,482,40)
     if state=="paused":
         _button(Rect2(200,564,500,85),"RESUME",true,28)
         _button(Rect2(200,693,500,85),"SETTINGS")
@@ -2226,10 +2274,10 @@ func _draw_portrait_tablet_overlay()->void:
         _label("CLEAR 75% TO PASS, 85% FOR 2 ★, ALL FOR 3 ★",450,675,18,GOLD,true)
         _button(Rect2(200,822,500,84),"LET'S PLAY!",true,27)
     elif state=="recovery":
-        _fancy("FREE RESCUE AVAILABLE",450,527,30)
+        _label(_rescue_description(),450,551,22,CREAM,true)
         _label("CLEAR RATE: %.0f%%  •  TARGET: 75%%" % QuestProgress.clear_rate(start_gems,QuestRules.remaining(board)),450,630,22,CREAM,true)
-        _button(Rect2(200,733,500,84),"FREE RESCUE",true,28)
-        _button(Rect2(200,853,500,84),"RETRY LEVEL")
+        _button(Rect2(200,733,500,84),_rescue_action_label(),true,28)
+        _button(Rect2(200,853,500,84),_rescue_secondary_label())
     else:
         _label("GEMS REMOVED: %s / %s" % [start_gems-QuestRules.remaining(board),start_gems],450,614,24,GOLD,true)
         _button(Rect2(200,733,500,84),"NEXT LEVEL" if state=="victory" else "RETRY",true,28)
@@ -2267,8 +2315,8 @@ func _gesture_portrait_tablet(start:Vector2,p:Vector2)->void:
             state="playing"
             _save_current()
     elif state=="recovery":
-        if _inside(p,200,733,500,84):_free_recovery()
-        elif _inside(p,200,853,500,84):_start_level(world_index,level)
+        if _inside(p,200,733,500,84):_rescue_action()
+        elif _inside(p,200,853,500,84):_rescue_secondary_action()
     elif state in ["victory","failure"]:
         if _inside(p,200,733,500,84):
             if mode=="arcade":_start_arcade(world_index)
@@ -2420,11 +2468,11 @@ func _draw_tablet_overlay() -> void:
         _label("WATCH FOR CRACKED STONES AND SEALED GEMS.",800,423,21,CREAM,true)
         _button(Rect2(560,548,480,93),"BEGIN QUEST",true,29)
     elif state=="recovery":
-        _fancy("ONE FREE RESCUE",800,215,43)
-        _label("NO LEGAL MATCHES REMAIN",800,302,25,CREAM,true)
+        _fancy("NO MATCHES REMAIN",800,215,43)
+        _label(_rescue_description(),800,302,23,CREAM,true)
         _label("CLEAR RATE: %.0f%%  •  TARGET: 75%%" % QuestProgress.clear_rate(start_gems,QuestRules.remaining(board)),800,380,23,GOLD,true)
-        _button(Rect2(550,438,500,88),"FREE RESCUE",true,29)
-        _button(Rect2(550,547,500,88),"RETRY",false,26)
+        _button(Rect2(550,438,500,88),_rescue_action_label(),true,29)
+        _button(Rect2(550,547,500,88),_rescue_secondary_label(),false,26)
     else:
         _fancy("PERFECT CLEAR!" if earned_stars==3 else "LEVEL COMPLETE!" if state=="victory" else "NO MATCHES LEFT",800,215,39)
         _draw_result_stars(800,302,earned_stars if state=="victory" else 0,48)
@@ -2480,8 +2528,8 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
         "relic_reveal":
             _touch_relic_reveal(p,true)
         "recovery":
-            if _inside(p,550,438,500,88):_free_recovery()
-            elif _inside(p,550,547,500,88):_start_level(world_index,level)
+            if _inside(p,550,438,500,88):_rescue_action()
+            elif _inside(p,550,547,500,88):_rescue_secondary_action()
         "paused":
             if _inside(p,555,270,490,92):state="playing"
             elif _inside(p,555,391,490,92):settings_return="paused";state="settings"
