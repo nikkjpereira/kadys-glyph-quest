@@ -63,6 +63,23 @@ func _check()->void:
     legacy.reset_defaults()
     if not legacy.data.has("pending_rewards") or int(legacy.data["schema"])!=4:
         fail("New default save schema lacks reward state");return
+    game.state="victory"
+    game.level=6
+    game._gesture_portrait_tablet(Vector2.ZERO,Vector2(450,895))
+    if game.state!="relic_reveal" or game.pending_transition!="home":
+        fail("Portrait tablet skipped the milestone reveal");return
+    game._finish_relic_reward(false)
+    if game.state!="menu" or not game.save.next_relic_reward().is_empty():
+        fail("Home after reveal failed to acknowledge reward");return
+    for wide in [true,false]:
+        game.level=game.LEVEL_COUNT
+        game.state="victory"
+        if game._result_primary_label()!="WORLD SELECT":
+            fail("Final quest action label");return
+        if wide:game._gesture_tablet(Vector2.ZERO,Vector2(800,478))
+        else:game._gesture_portrait_tablet(Vector2.ZERO,Vector2(450,775))
+        if game.state!="menu":
+            fail("Final quest restarted on tablet");return
     game.save.reset_progress()
     print("PASS: V0.7.5 REWARDS: milestones, persistence, no duplicate, replay and achievements")
     quit(0)

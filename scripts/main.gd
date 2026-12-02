@@ -944,7 +944,7 @@ func _draw_result(victory: bool) -> void:
         _label("Arcade high score: %s" % int(save.data.get("arcade_best", 0)), 360, 638, 23, CREAM, true)
         _fancy("SCORE %s" % score, 360, 696, 32)
         _label("Keep matching for your next record!", 360, 741, 21, CREAM, true)
-    _button(Rect2(112, 792, 496, 76), "NEXT LEVEL" if victory and mode == "quest" and level < LEVEL_COUNT else ("PLAY AGAIN" if mode == "arcade" else ("WORLD SELECT" if victory else "RETRY")), true, 27)
+    _button(Rect2(112, 792, 496, 76), _result_primary_label(), true, 27)
     _button(Rect2(112, 889, 496, 76), "REPLAY" if victory else "SELECT LEVEL", false, 26)
     _button(Rect2(112, 984, 496, 60), "HOME", false, 24)
 
@@ -1189,28 +1189,29 @@ func _touch_pause(p: Vector2) -> void:
         _save_current()
         state="menu"
 
+func _result_primary_label() -> String:
+    if mode=="arcade":return "PLAY AGAIN"
+    if state!="victory":return "RETRY"
+    return "WORLD SELECT" if level==LEVEL_COUNT else "NEXT LEVEL"
+
+func _result_action(action: String) -> void:
+    if state not in ["victory","failure"]:return
+    var won := state=="victory"
+    if won and mode=="quest" and _offer_relic_reward(action):return
+    match action:
+        "next":
+            if mode=="arcade":_start_arcade(world_index)
+            elif won and level==LEVEL_COUNT:state="menu"
+            else:_start_level(world_index,level+1 if won else level)
+        "replay":
+            if won:_start_level(world_index,level)
+            else:state="levels" if mode=="quest" else "menu"
+        "home":state="menu"
+
 func _touch_result(p: Vector2) -> void:
-    var was_win := state == "victory"
-    if was_win and not save.next_relic_reward().is_empty():
-        if _inside(p,112,792,496,76):_offer_relic_reward("next");return
-        if _inside(p,112,889,496,76):_offer_relic_reward("replay");return
-        if _inside(p,112,984,496,60):_offer_relic_reward("home");return
-    if _inside(p, 112, 792, 496, 76):
-        if mode == "arcade":
-            _start_arcade(world_index)
-        elif was_win and level < LEVEL_COUNT:
-            _start_level(world_index, level + 1)
-        elif was_win:
-            state = "menu"
-        else:
-            _start_level(world_index, level)
-    elif _inside(p, 112, 889, 496, 76):
-        if was_win:
-            _start_level(world_index, level)
-        else:
-            state = "levels" if mode == "quest" else "menu"
-    elif _inside(p, 112, 984, 496, 60):
-        state = "menu"
+    if _inside(p,112,792,496,76):_result_action("next")
+    elif _inside(p,112,889,496,76):_result_action("replay")
+    elif _inside(p,112,984,496,60):_result_action("home")
 
 func _touch_recovery(p: Vector2) -> void:
     if _inside(p,109,751,502,82):
@@ -2264,7 +2265,7 @@ func _draw_portrait_tablet_game() -> void:
 func _draw_portrait_tablet_overlay()->void:
     _rect(Rect2(0,0,900,1440),Color(.02,.01,.07,.75),0)
     _panel(Rect2(111,390,678,624),Color("#37214c"),true)
-    _fancy("NO MATCHES REMAIN" if state=="recovery" else "QUEST PAUSED" if state=="paused" else "PERFECT CLEAR" if state=="victory" else "NO MOVES LEFT" if state=="failure" else "HOW TO PLAY",450,482,40)
+    _fancy("NO MATCHES REMAIN" if state=="recovery" else "QUEST PAUSED" if state=="paused" else ("PERFECT CLEAR" if earned_stars==3 else "LEVEL COMPLETE") if state=="victory" else "NO MOVES LEFT" if state=="failure" else "HOW TO PLAY",450,482,40)
     if state=="paused":
         _button(Rect2(200,564,500,85),"RESUME",true,28)
         _button(Rect2(200,693,500,85),"SETTINGS")
@@ -2280,7 +2281,7 @@ func _draw_portrait_tablet_overlay()->void:
         _button(Rect2(200,853,500,84),_rescue_secondary_label())
     else:
         _label("GEMS REMOVED: %s / %s" % [start_gems-QuestRules.remaining(board),start_gems],450,614,24,GOLD,true)
-        _button(Rect2(200,733,500,84),"NEXT LEVEL" if state=="victory" else "RETRY",true,28)
+        _button(Rect2(200,733,500,84),_result_primary_label(),true,28)
         _button(Rect2(200,853,500,84),"HOME")
 
 func _gesture_portrait_tablet(start:Vector2,p:Vector2)->void:
@@ -2318,11 +2319,8 @@ func _gesture_portrait_tablet(start:Vector2,p:Vector2)->void:
         if _inside(p,200,733,500,84):_rescue_action()
         elif _inside(p,200,853,500,84):_rescue_secondary_action()
     elif state in ["victory","failure"]:
-        if _inside(p,200,733,500,84):
-            if mode=="arcade":_start_arcade(world_index)
-            elif state=="victory":_start_level(world_index,mini(12,level+1))
-            else:_start_level(world_index,level)
-        elif _inside(p,200,853,500,84):state="menu"
+        if _inside(p,200,733,500,84):_result_action("next")
+        elif _inside(p,200,853,500,84):_result_action("home")
 
 func _draw_tablet_game() -> void:
     _tex("board_frame",Rect2(17,111,679,697))
@@ -2477,7 +2475,7 @@ func _draw_tablet_overlay() -> void:
         _fancy("PERFECT CLEAR!" if earned_stars==3 else "LEVEL COMPLETE!" if state=="victory" else "NO MATCHES LEFT",800,215,39)
         _draw_result_stars(800,302,earned_stars if state=="victory" else 0,48)
         _label("CLEAR RATE: %.0f%%" % QuestProgress.clear_rate(start_gems,QuestRules.remaining(board)) if mode=="quest" else "SCORE: %s" % score,800,380,23,CREAM,true)
-        _button(Rect2(550,438,500,88),"NEXT LEVEL" if state=="victory" else "RETRY",true,29)
+        _button(Rect2(550,438,500,88),_result_primary_label(),true,29)
         _button(Rect2(550,547,500,88),"HOME",false,26)
 
 func _gesture_tablet(start:Vector2,p:Vector2) -> void:
@@ -2535,17 +2533,8 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
             elif _inside(p,555,391,490,92):settings_return="paused";state="settings"
             elif _inside(p,555,512,490,92):_save_current();state="menu"
         "victory","failure":
-            if state=="victory" and not save.next_relic_reward().is_empty():
-                if _inside(p,550,438,500,88):
-                    _offer_relic_reward("next")
-                elif _inside(p,550,547,500,88):
-                    _offer_relic_reward("home")
-                return
-            if _inside(p,550,438,500,88):
-                if mode=="arcade":_start_arcade(world_index)
-                elif state=="victory":_start_level(world_index,mini(12,level+1))
-                else:_start_level(world_index,level)
-            elif _inside(p,550,547,500,88):state="menu"
+            if _inside(p,550,438,500,88):_result_action("next")
+            elif _inside(p,550,547,500,88):_result_action("home")
         "tutorial":
             if _inside(p,560,548,480,93):
                 save.data["tutorial_done_v06"]=true
