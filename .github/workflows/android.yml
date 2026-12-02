@@ -10,11 +10,19 @@ on:
         type: boolean
         default: false
 
+      signed_preview_asset:
+        description: Draft release asset ID for the final signed Preview upgrade test
+        type: string
+      signed_preview_sha256:
+        description: Expected SHA-256 of the final signed APK
+        type: string
+
 permissions:
   contents: read
 
 jobs:
   android:
+    if: inputs.signed_preview_asset == ''
     name: Verify and build Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -153,23 +161,17 @@ jobs:
             printf 'export/android/java_sdk_path = "%s"\n' "$JAVA_HOME"
           } > "$HOME/.config/godot/editor_settings-4.tres"
 
-      - name: Configure rescue playtest and Preview signing
+      - name: Configure rescue playtest
         if: inputs.rescue_preview
-        env:
-          PREVIEW_KEYSTORE: ${{ secrets.KADY_SIGNING_KEYSTORE_B64 }}
         run: |
-          printf '%s' "$PREVIEW_KEYSTORE" | base64 -d > "$RUNNER_TEMP/kady-debug.keystore"
           sed -i \
             -e 's/custom_features=""/custom_features="rewarded_rescue_preview"/' \
             -e 's/com.nefariousmedia.kadysglyphquest/com.nefariousmedia.runefall.preview/' \
             -e 's/version\/code=12/version\/code=13/' \
             -e 's/version\/name="0.7.5"/version\/name="0.8.0-rescue.1"/' export_presets.cfg
           sed -i 's/const VERSION := "0.7.5"/const VERSION := "0.8.0-rescue.1"/' scripts/brand_config.gd
-          curl --fail --silent --show-error --location -o "$RUNNER_TEMP/previous-preview.apk" \
-            https://github.com/nikkjpereira/kadys-glyph-quest/releases/download/v0.7.5/runefall-v0.7.5-preview.apk
 
       - name: Create temporary debug signing key
-        if: ${{ !inputs.rescue_preview }}
         run: |
           mkdir -p build
           keytool -genkeypair -keystore "$RUNNER_TEMP/kady-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -213,16 +215,13 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$APK"
           sha256sum "$APK"
 
-      - name: Verify playtest identity and upgrade signature
+      - name: Verify playtest package identity
         if: inputs.rescue_preview
         run: |
           apk=build/runefall-v0.7.5-debug.apk
           build_tools="$ANDROID_HOME/build-tools/35.0.1"
           "$build_tools/aapt" dump badging "$apk" > build/playtest-package.txt
           grep -q "name='com.nefariousmedia.runefall.preview' versionCode='13' versionName='0.8.0-rescue.1'" build/playtest-package.txt
-          "$build_tools/apksigner" verify --print-certs "$RUNNER_TEMP/previous-preview.apk" | grep 'certificate SHA-256 digest:' > build/previous-cert.txt
-          grep 'certificate SHA-256 digest:' build/signatures.txt > build/playtest-cert.txt
-          diff build/previous-cert.txt build/playtest-cert.txt
 
       - name: Enable KVM for Android emulator
         run: |
@@ -242,7 +241,6 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            if [ -f "$RUNNER_TEMP/previous-preview.apk" ]; then adb install --no-incremental "$RUNNER_TEMP/previous-preview.apk"; fi
             adb install -r --no-incremental build/runefall-v0.7.5-debug.apk
             adb shell pm path ${{ inputs.rescue_preview && 'com.nefariousmedia.runefall.preview' || 'com.nefariousmedia.kadysglyphquest' }} | grep '^package:'
 
@@ -254,7 +252,52 @@ jobs:
       - name: Make APK available to testers
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.rescue_preview && 'Runefall-Rescue-Preview' || 'Runefall-Android-v0.7.5' }}
+          name: ${{ inputs.rescue_preview && 'Runefall-Rescue-Candidate' || 'Runefall-Android-v0.7.5' }}
           path: build/*.apk
           if-no-files-found: error
           retention-days: 30
+
+  preview-upgrade:
+    name: Verify final signed Preview upgrade
+    if: inputs.signed_preview_asset != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: android-actions/setup-android@v3
+      - name: Download and verify both APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSET_ID: ${{ inputs.signed_preview_asset }}
+          EXPECTED: ${{ inputs.signed_preview_sha256 }}
+        run: |
+          [[ "$ASSET_ID" =~ ^[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          gh release download v0.7.5 --pattern runefall-v0.7.5-preview.apk --output previous.apk
+          gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$ASSET_ID" > preview.apk
+          echo "$EXPECTED  preview.apk" | sha256sum -c -
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Upgrade installed Preview and launch the signed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install --no-incremental previous.apk
+            adb shell run-as com.nefariousmedia.runefall.preview touch files-upgrade-marker
+            adb install --no-incremental -r preview.apk
+            adb shell run-as com.nefariousmedia.runefall.preview ls files-upgrade-marker
+            adb shell dumpsys package com.nefariousmedia.runefall.preview | grep -F 'versionName=0.8.0-rescue.1'
+            adb shell monkey -p com.nefariousmedia.runefall.preview 1
+            sleep 5
+            adb shell pidof com.nefariousmedia.runefall.preview

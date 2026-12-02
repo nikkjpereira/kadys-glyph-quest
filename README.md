@@ -7,7 +7,7 @@ A gemstone-and-glyph match-3 adventure with four themed worlds: Runes, Egypt, Ea
 ## Branches and builds
 
 - `main` tracks the published game. [v0.7.5 downloads](https://github.com/nikkjpereira/kadys-glyph-quest/releases/tag/v0.7.5) include both standalone Android APKs.
-- `develop` contains ongoing work for the next release. The first v0.8 playtest adds an optional offline bonus rescue after the free rescue. To build this playtest, run **Build Android APK** on `develop` with **rescue_preview** enabled.
+- `develop` contains ongoing work for the next release. The first v0.8 playtest adds an optional offline bonus rescue after the free rescue. To build this playtest, run **Build Android APK** on `develop` with **rescue_preview** enabled. Sign the resulting candidate with the Preview certificate, stage it as a draft release asset, and run the same workflow with its asset ID and SHA-256 to verify the upgrade.
 - Historical branch tips are preserved under `archive/branches/` tags. Version tags identify published releases.
 
 ## New visuals in v0.7.0
