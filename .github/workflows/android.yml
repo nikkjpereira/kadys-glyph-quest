@@ -293,6 +293,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.8.0-rescue.1
+          path: old-preview
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - name: Create Preview 1 save and resume on Preview 2
+        run: |
+          export FIXTURE="$PWD/fixture.json"
+          cp tests/preview_upgrade.gd old-preview/tests/
+          mv old-preview "$RUNNER_TEMP/prior"
+          (cd "$RUNNER_TEMP/prior" && python3 tools/prepare_assets.py && godot --headless --editor --import && godot --headless --script tests/preview_upgrade.gd -- seed)
+          test -s fixture.json
+          python3 tools/prepare_assets.py
+          godot --headless --editor --import
+          godot --headless --script tests/preview_upgrade.gd | grep 'PASS: Preview 1'
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -316,12 +336,13 @@ jobs:
           disk-size: 4096M
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            adb install --no-incremental previous.apk
-            adb shell run-as com.nefariousmedia.runefall.preview touch files-upgrade-marker
-            adb install --no-incremental -r preview.apk
-            adb shell run-as com.nefariousmedia.runefall.preview ls files-upgrade-marker
-            adb shell dumpsys package com.nefariousmedia.runefall.preview | grep -F 'versionName=0.8.0-rescue.2'
-            adb shell monkey -p com.nefariousmedia.runefall.preview 1
-            sleep 5
-            adb shell pidof com.nefariousmedia.runefall.preview
+          script: bash tools/upgrade.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upgrade-screens
+          path: |
+            before.png
+            after.png
+            rescue.png
+            ad.png
