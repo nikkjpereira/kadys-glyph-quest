@@ -316,11 +316,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            if [ "${{ github.event_name }}" = pull_request ]; then
-              bash tools/r02_android_upgrade.sh
-            else
-              adb install -r --no-incremental build/runefall-v0.7.5-debug.apk
-            fi
+            if [ "${{ github.event_name }}" = pull_request ]; then bash tools/r02_android_upgrade.sh; else adb install -r --no-incremental build/runefall-v0.7.5-debug.apk; fi
             adb shell pm path ${{ inputs.rescue_preview && 'com.nefariousmedia.runefall.preview' || 'com.nefariousmedia.kadysglyphquest' }} | grep '^package:'
 
 
