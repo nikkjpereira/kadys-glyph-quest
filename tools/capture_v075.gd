@@ -43,16 +43,31 @@ func _run()->void:
     for i in range(9):await process_frame
     await RenderingServer.frame_post_draw
     if not snap("collection_phone"):quit(1);return
+    game._touch_collection(game._collection_item_rect(0).get_center(),false)
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("relic_detail_phone"):quit(1);return
     game.state="achievements"
     for i in range(9):await process_frame
     await RenderingServer.frame_post_draw
     if not snap("achievements_phone"):quit(1);return
-    root.size=Vector2i(864,1536)
-    root.content_scale_size=Vector2i(864,1536)
+    root.size=Vector2i(1200,1920)
+    root.content_scale_size=Vector2i(1200,1920)
     game.state="menu"
     for i in range(14):await process_frame
     await RenderingServer.frame_post_draw
+    if not game.draw_layout_tablet_portrait:
+        push_error("Portrait tablet layout not active");quit(1);return
     if not snap("home_tablet"):quit(1);return
+    game.mode="arcade"
+    game._start_level(0,1)
+    game.objective_type="collect"
+    game.state="playing"
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("arcade_portrait_tablet"):quit(1);return
+    game.state="menu"
+    game.mode="quest"
     root.size=Vector2i(1920,1200)
     root.content_scale_size=Vector2i(1920,1200)
     for i in range(14):await process_frame
@@ -67,6 +82,19 @@ func _run()->void:
     for i in range(10):await process_frame
     await RenderingServer.frame_post_draw
     if not snap("relic_found_landscape"):quit(1);return
+    game._finish_relic_reward(true)
+    game._touch_collection(game._collection_item_rect(1,true).get_center(),true)
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("relic_detail_landscape"):quit(1);return
+    game.state="settings"
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("settings_landscape"):quit(1);return
+    game.state="reset_confirm"
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("reset_landscape"):quit(1);return
     game.save.reset_progress()
     print("PASS: V0.7.5 UI CAPTURE: phone/tablet Home, map, relic reveal")
     quit(0)

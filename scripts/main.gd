@@ -1,9 +1,11 @@
 extends Node2D
-## Runefall v0.7.0: responsive, finite match-3 with relics and world restoration.
+## Lost Ages R02: shared brand foundation; existing gameplay and save identities.
 ## Keep play fully functional offline. No ads or billing in test releases.
 
 const SaveData = preload("res://scripts/save_data.gd")
 const Brand = preload("res://scripts/brand_config.gd")
+const BrandTheme = preload("res://scripts/lost_ages_theme.gd")
+const RelicCatalog = preload("res://scripts/relic_catalog.gd")
 const QuestRules = preload("res://scripts/quest_rules.gd")
 const QuestProgress=preload("res://scripts/quest_progress.gd")
 const V07Visuals=preload("res://scripts/v07_visual_math.gd")
@@ -14,7 +16,7 @@ var ORIGIN := Vector2(32, 429)
 const BASE_SIZE := Vector2(720, 1440)
 const LEVEL_COUNT := 12
 const WORLD_NAMES := ["RUNIC HALL", "TEMPLE OF THE SUN", "JADE GARDENS", "ARCANE ARCHIVE"]
-const WORLD_SHORT := ["RUNES", "EGYPT", "EAST ASIA", "MIXED"]
+const WORLD_SHORT := ["NORSE", "EGYPT", "EAST ASIA", "ARCANE"]
 const ACHIEVEMENT_IDS := ["first_match","first_victory","perfect_clear","combo_master",
     "first_relic","restored_world","ten_quests","all_worlds"]
 const ACHIEVEMENT_TITLES := ["FIRST SPARK","QUEST BEGINS","PERFECT CLEAR","COMBO MASTER",
@@ -37,14 +39,14 @@ const GEM_COLORS := [
     Color("#bc75ff"), Color("#ed76b8"), Color("#eec25e"),
     Color("#6fcaff"), Color("#72e2cf"), Color("#9dec7d")
 ]
-const GOLD := Color("#f7d58f")
-const CREAM := Color("#fff2d0")
-const MUTED := Color("#d7c8dd")
+const GOLD := BrandTheme.ACCENT # legacy name, now shared UI accent
+const CREAM := BrandTheme.TEXT
+const MUTED := BrandTheme.MUTED
 const INK := Color("#30203d")
-const NAVY := Color("#1d173f")
+const NAVY := BrandTheme.BACKGROUND
 const VIOLET := Color("#46306f")
 const TEAL := Color("#235b68")
-const PANEL := Color("#33224d")
+const PANEL := BrandTheme.SURFACE
 
 var save = SaveData.new()
 var state := "menu"
@@ -129,13 +131,12 @@ var settings_scroll := 0
 var pending_transition := "home"
 var reveal_started := 0.0
 var victory_at := -100.0
-var relic_catalog: Array = []
+var detail_world := 0
+var detail_slot := 0
 
 func _ready() -> void:
     randomize()
     save.load_all()
-    var level_metadata: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/levels_v06.json"))
-    relic_catalog=level_metadata.get("relics",[])
     mode = str(save.data.get("mode", "quest"))
     if mode not in ["quest", "arcade"]:
         mode = "quest"
@@ -167,13 +168,14 @@ func _ready() -> void:
         gems.append(load("res://assets/v07/gem_%s.png" % i) as Texture2D)
     for item in ["runes", "egypt", "asia", "mixed"]:
         backgrounds.append(load("res://assets/v03/%s_scene.png" % item) as Texture2D)
-    scene_bg = load("res://assets/v075/menu_scene_clean.png") as Texture2D
+    scene_bg = load("res://assets/lost_ages/menu.webp") as Texture2D
     for item in ["title", "button", "ribbon", "parchment", "medallion", "spark"]:
         var file_name: String = "hud_medallion" if item == "medallion" else ("title_plaque" if item == "title" else ("button_plaque" if item == "button" else ("magic_spark" if item == "spark" else item)))
         art[item] = load("res://assets/v03/" + file_name + ".png") as Texture2D
     art["board_frame"] = load("res://assets/v05/board_frame.png") as Texture2D
-    art["render_logo"] = load("res://assets/runefall/runefall_logo_header.png") as Texture2D
-    art["logo_primary"] = load("res://assets/runefall/runefall_logo_primary.png") as Texture2D
+    art["render_logo"] = load("res://assets/lost_ages/header.webp") as Texture2D
+    art["logo_primary"] = load("res://assets/lost_ages/logo.webp")
+    art["relic_placeholder"] = load("res://assets/lost_ages/emblem.webp") as Texture2D
     art["cracked"] = load("res://assets/v05/cracked.png") as Texture2D
     art["lock"] = load("res://assets/v05/lock.png") as Texture2D
     art["booster_plate"] = load("res://assets/v05/booster_plate.png") as Texture2D
@@ -185,8 +187,6 @@ func _ready() -> void:
             art["world_%s_stage_%s" % [wi,stage]]=load(
                 "res://assets/v07/world_%s_stage_%s.png" % [wi,stage]) as Texture2D
         art["mural_%d" % wi] = load("res://assets/v06/mural_%d.png" % wi) as Texture2D
-        for ri in range(4):
-            art["relic_%d_%d" % [wi,ri]] = load("res://assets/v06/relic_%d_%d.png" % [wi,ri]) as Texture2D
     for i in range(4):
         art["world_%d" % i] = load("res://assets/v03/world_%d.png" % i) as Texture2D
     for i in range(3):
@@ -355,11 +355,14 @@ func _draw() -> void:
             "menu":_draw_tablet_menu()
             "levels":_draw_tablet_levels()
             "collection":_draw_tablet_collection()
+            "relic_detail":_draw_relic_detail(true)
             "relic_reveal":_draw_relic_reveal(true)
             "settings","settings_fx":_draw_tablet_settings()
             "progress":_draw_tablet_progress()
             "achievements":_draw_achievements(true)
-            "reset_confirm":_draw_tablet_settings()
+            "reset_confirm":
+                _draw_tablet_settings()
+                _draw_reset_confirm(true)
     elif draw_layout_tablet_portrait and state in ["playing","paused","victory","failure","recovery","tutorial"]:
         _background()
         _draw_portrait_tablet_game()
@@ -374,6 +377,7 @@ func _draw() -> void:
             "progress":_draw_progress()
             "achievements":_draw_achievements(false)
             "collection":_draw_collection()
+            "relic_detail":_draw_relic_detail(false)
             "relic_reveal":_draw_relic_reveal(false)
             "playing","paused","victory","failure","recovery","tutorial":
                 _draw_game()
@@ -456,7 +460,8 @@ func _background() -> void:
     var restoration:=save.world_stage(world_index)
     var darkening:=maxf(.05,.32-float(restoration)*.065) if state in ["playing","paused","victory","failure","recovery","tutorial"] else .11
     draw_rect(Rect2(Vector2.ZERO,_logical_size()),Color(.03,.007,.05,darkening))
-    _draw_restored_world()
+    if state in ["playing","paused","victory","failure","recovery","tutorial"]:
+        _draw_restored_world()
     # Lightweight atmospheric dust, warm lens glow and cold rune shimmer.
     if save.pref("ambient_motion") and not save.pref("reduce_motion"):
         for i in range(34):
@@ -522,17 +527,8 @@ func _rect(rect: Rect2, color: Color, radius: int = 16, border: Color = Color.TR
     draw_style_box(style, rect)
 
 func _panel(rect: Rect2, color: Color = PANEL, ornate: bool = true, fill_alpha: float = 0.94) -> void:
-    _rect(Rect2(rect.position + Vector2(0, 8), rect.size), Color(0.015, 0.008, 0.032, 0.76), 22)
-    var fill := color
-    fill.a = fill_alpha
-    _rect(rect, fill, 22, Color("#bd7935"), 5 if ornate else 3)
-    _rect(rect.grow(-4), Color.TRANSPARENT, 19, Color("#f3d48a"), 2)
-    _rect(rect.grow(-9), Color.TRANSPARENT, 17, Color("#8c5e40"), 1)
-    if ornate:
-        for pt in [rect.position+Vector2(23,23),Vector2(rect.end.x-23,rect.position.y+23),Vector2(rect.position.x+23,rect.end.y-23),rect.end-Vector2(23,23)]:
-            draw_arc(pt, 15, 0, TAU, 24, Color("#f4dc9c"), 3.0, true)
-            draw_circle(pt, 5, Color("#8153b6"))
-            draw_circle(pt, 2, Color("#debdff"))
+    _rect(Rect2(rect.position + Vector2(0, 5), rect.size), Color(0.015, 0.008, 0.032, 0.45), 18)
+    draw_style_box(BrandTheme.panel(color,fill_alpha,ornate),rect)
 
 func _label(value: String, x: float, y: float, size: int, color: Color = CREAM, center: bool = false, font_override: Font = null) -> void:
     var f: Font = ui_font if font_override == null else font_override
@@ -548,16 +544,20 @@ func _label(value: String, x: float, y: float, size: int, color: Color = CREAM, 
     draw_string(f, Vector2(draw_x,y), value, HORIZONTAL_ALIGNMENT_LEFT, -1, point_size, color)
 
 func _fancy(value: String, x: float, y: float, size: int, center: bool = true) -> void:
-    _label(value, x, y, size, Color("#ffdb85"), center, display_font)
+    _label(value, x, y, size, CREAM, center)
 
 func _button(rect: Rect2, value: String, selected_style: bool = false, size: int = 24) -> void:
-    _tex("button", rect, Color("#f8d6a1") if selected_style else Color.WHITE)
-    if selected_style:
-        _rect(rect.grow(-11), Color(0.95,0.66,0.22,0.09), 12)
-    _label(value, rect.get_center().x, rect.get_center().y + float(size)*0.35, size, Color("#ffe7ae") if selected_style else Color("#fff1d7"), true, display_font)
+    draw_style_box(BrandTheme.button(selected_style),rect)
+    var color:=BrandTheme.button_text(selected_style)
+    var f:Font=ui_font if ui_font!=null else ThemeDB.fallback_font
+    var point_size:=size+(2 if save.pref("large_text") else 0)
+    while point_size>12 and f.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,point_size).x>rect.size.x-18:
+        point_size-=1
+    var pos:=rect.get_center()-Vector2(f.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,point_size).x*.5,-point_size*.35)
+    draw_string(f,pos,value,HORIZONTAL_ALIGNMENT_LEFT,-1,point_size,color)
 
 func _title(value: String, subtitle: String = "") -> void:
-    _tex("title", Rect2(38,65,644,142))
+    _panel(Rect2(38,65,644,142),BrandTheme.SURFACE,false)
     _fancy(value, 360, 134, 37)
     if not subtitle.is_empty():
         _label(subtitle, 360, 173, 21, MUTED, true)
@@ -577,9 +577,11 @@ func _world_font(world: int) -> Font:
     return [glyph_fonts[0],glyph_fonts[1],glyph_fonts[2],glyph_fonts[0]][world]
 
 func _draw_logo(x: float, y: float, w: float, h: float) -> void:
-    # Preserve the proportions of the approved golden Runefall artwork.
+    # Preserve the proportions of the approved Lost Ages artwork.
     var logo: Texture2D=art.get("render_logo")
-    if logo==null:return
+    if logo==null:
+        _fancy(Brand.TITLE_LINE_1,x+w/2,y+h*.55,32)
+        return
     var natural_size: Vector2=logo.get_size()
     var scale_factor:=minf(w/natural_size.x,h/natural_size.y)
     var size:=natural_size*scale_factor
@@ -589,7 +591,7 @@ func _draw_logo(x: float, y: float, w: float, h: float) -> void:
 func _draw_menu() -> void:
     _draw_logo(64,93,592,178)
     _gear_icon(Rect2(629,81,69,69))
-    _label("MATCH. DISCOVER. AWAKEN.",360,299,22,GOLD,true,display_font)
+    _label(Brand.TAGLINE,360,299,22,CREAM,true)
     _panel(Rect2(52,333,616,313),Color("#2e1d4b"),true,.92)
     _tex("world_%d" % world_index,Rect2(387,371,257,207),Color(1,1,1,.94))
     _label("CURRENT ADVENTURE",231,386,22,GOLD,true)
@@ -616,7 +618,7 @@ func _draw_menu() -> void:
     if save.unseen_relic_count()>0:
         _rect(Rect2(628,1098,40,28),Color("#ad3765"),12,GOLD,2)
         _label(str(save.unseen_relic_count()),647,1118,16,CREAM,true)
-    _label("RUNEFALL  •  "+Brand.VERSION+"  •  MATCH. DISCOVER. AWAKEN.",360,1329,16,CREAM,true)
+    _label(Brand.DISPLAY_NAME+"  •  "+Brand.VERSION,360,1329,16,MUTED,true)
 
 func _map_rect(index:int,wide:bool=false)->Rect2:
     if wide:
@@ -656,7 +658,7 @@ func _draw_levels() -> void:
             rect.get_center().x,rect.position.y+124,18,GOLD if unlocked else MUTED,true)
         if lvl%3==0:
             var slot:int=int(lvl/3)-1
-            _tex("relic_%d_%d" % [world_index,slot],
+            _tex("relic_placeholder",
                 Rect2(rect.position.x+rect.size.x-47,rect.position.y+3,43,43),
                 Color.WHITE if save.has_relic(world_index,slot) else Color(.5,.4,.55,.7))
     _fancy("WORLD RESTORATION %s / 4" % save.world_stage(world_index),360,1145,24)
@@ -745,6 +747,13 @@ func _draw_settings() -> void:
     _label("Progress and settings are saved automatically.",360,1282,18,CREAM,true)
     _label("Ads and purchases are disabled in this test version.",360,1307,17,MUTED,true)
 
+func _goal_hud() -> Dictionary:
+    var collect_goal:=mode=="arcade" and objective_type=="collect"
+    var amount:=start_gems-QuestRules.remaining(board) if mode=="quest" else collected if collect_goal else score
+    var target:=start_gems if mode=="quest" else target_amount if collect_goal else score_target
+    var title:="CLEAR 75% TO PASS" if mode=="quest" else "COLLECT %s GLYPHS" % target if collect_goal else "REACH %s POINTS" % target
+    return {"title":title,"amount":amount,"display_amount":clampi(amount,0,maxi(target,0)),"target":target,"ratio":BrandTheme.ratio(amount,target),"collect":collect_goal}
+
 func _draw_game() -> void:
     _draw_logo(145, 1, 430, 163)
     _draw_nav_icons()
@@ -759,30 +768,17 @@ func _draw_game() -> void:
     _label("LEVEL %s  •  %s" % [level, WORLD_SHORT[world_index]] if mode=="quest" else "ARCADE  •  %s" % WORLD_SHORT[world_index], 356, 232, 18, INK, true, display_font)
     # Compact parchment goal HUD with gem progress and fewer nested boxes.
     _tex("parchment", Rect2(42, 287, 636, 107))
-    var amount := 0
-    var goal := 0
-    if mode == "quest":
-        amount = start_gems-QuestRules.remaining(board)
-        goal = start_gems
-        _label("CLEAR 75% TO PASS", 170, 328, 25, INK, false, display_font)
-        _label("%s / %s" % [amount,goal], 592, 375, 22, INK, true, display_font)
-        _label("✦", 101, 366, 41, Color("#8d5d2a"), true)
-    elif objective_type=="collect":
-        amount=collected
-        goal=target_amount
-        _label("COLLECT %s GLYPHS" % target_amount, 168, 328, 23, INK, false, display_font)
-        _label("%s / %s" % [mini(amount,goal),goal],592,375,22,INK,true,display_font)
+    var hud:=_goal_hud()
+    _label(hud.title,168,328,23,INK,false,display_font)
+    _label("%s / %s" % [hud.display_amount,hud.target],592,375,22,INK,true,display_font)
+    if hud.collect:
         _label(SYMBOLS[world_index][target_glyph],101,367,44,INK,true,_glyph_font(target_glyph))
-    else:
-        amount=score
-        goal=score_target
-        _label("REACH %s POINTS" % goal,168,328,23,INK,false,display_font)
-        _label("%s / %s" % [mini(amount,goal),goal],592,375,22,INK,true,display_font)
-    _rect(Rect2(176, 347, 336, 22), Color("#473e4c"), 12)
-    _rect(Rect2(178, 349, maxf(3.0, 332.0*minf(1.0,float(amount)/maxf(1.0,float(goal)))), 18), Color("#40d6f0"), 9)
-    draw_line(Vector2(181,351),Vector2(510,351),Color(1,1,1,.20),2,true)
+    elif mode=="quest":
+        _label("✦",101,366,41,INK,true)
+    _rect(Rect2(176,347,336,22),Color("#473e4c"),12)
+    _rect(Rect2(178,349,332.0*hud.ratio,18),BrandTheme.ACCENT,9)
     if mode=="quest":
-        _draw_star_checkpoints(Rect2(178,349,332,18),float(amount)/float(maxi(1,goal)))
+        _draw_star_checkpoints(Rect2(178,349,332,18),hud.ratio)
     # The rim is behind ALL playable gems; the top row is fully visible.
     _tex("board_frame", Rect2(15, 402, 690, 707))
     _tex("mural_%d" % world_index,Rect2(ORIGIN,CELL*Vector2(8,8)),Color(1,1,1,.55))
@@ -1018,14 +1014,35 @@ func _draw_tutorial() -> void:
         _label("Reach your target before moves run out.", 360, 754, 19, CREAM, true)
     _button(Rect2(122, 840, 476, 76), "LET'S PLAY!", true, 30)
 
-func _draw_reset_confirm() -> void:
-    _modal()
-    _panel(Rect2(64,468,592,464),Color("#35284f"),true)
-    _fancy("RESET PROGRESS?",360,573,35)
-    _label("This deletes stars and the current quest.",360,644,22,CREAM,true)
-    _label("Your sound and display settings remain.",360,683,20,CREAM,true)
-    _button(Rect2(111,723,498,70),"KEEP PROGRESS",true)
-    _button(Rect2(111,820,498,70),"DELETE SAVES")
+func _reset_rect(confirm:bool,wide:bool=false)->Rect2:
+    if wide:return Rect2(557,565 if confirm else 460,486,82)
+    return Rect2(111,820 if confirm else 723,498,70)
+
+func _draw_reset_confirm(wide:bool=false) -> void:
+    var cx:=800.0 if wide else 360.0
+    var y:=140.0 if wide else 468.0
+    var bounds:=Vector2(1600,900) if wide else BASE_SIZE
+    draw_rect(Rect2(Vector2.ZERO,bounds),Color(.02,.01,.07,.83))
+    _panel(Rect2(cx-296,y,592,560 if wide else 464),BrandTheme.SURFACE,true)
+    _fancy("RESET PROGRESS?",cx,y+93,35)
+    _label("Deletes quests, stars, relics and achievements.",cx,y+159,19,CREAM,true)
+    _label("Arcade progress is also deleted.",cx,y+192,19,CREAM,true)
+    _label("Sound and display settings remain.",cx,y+224,19,MUTED,true)
+    _button(_reset_rect(false,wide),"KEEP PROGRESS",true)
+    _button(_reset_rect(true,wide),"DELETE SAVES")
+
+func _touch_reset(p:Vector2,wide:bool=false)->void:
+    if _reset_rect(false,wide).has_point(p):
+        state="settings"
+    elif _reset_rect(true,wide).has_point(p):
+        save.reset_progress()
+        board.clear()
+        world_index=0
+        album_world=0
+        mode="quest"
+        hammer_mode=false
+        settings_return="menu"
+        state="menu"
 
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
@@ -1092,14 +1109,9 @@ func _gesture(start: Vector2, finish: Vector2) -> void:
             if _inside(p,48,225,154,64):
                 state="menu"
             else:
-                for w in range(4):
-                    if _inside(p,55+w*155,320,148,78):
-                        album_world=w
-                for i in range(4):
-                    var xx:int=88+(i%2)*284
-                    var yy:int=635+int(i/2)*242
-                    if _inside(p,xx,yy,190,210) and save.has_relic(album_world,i):
-                        save.acknowledge_relic(album_world,i)
+                _touch_collection(p,false)
+        "relic_detail":
+            _touch_relic_detail(p,false)
         "playing": _touch_game(start,p)
         "relic_reveal":_touch_relic_reveal(p)
         "recovery":_touch_recovery(p)
@@ -1112,14 +1124,7 @@ func _gesture(start: Vector2, finish: Vector2) -> void:
                 state="playing"
                 _save_current()
         "reset_confirm":
-            if _inside(p,111,723,498,70):
-                state="settings"
-            elif _inside(p,111,820,498,70):
-                save.reset_progress()
-                board.clear()
-                world_index=0
-                settings_return="menu"
-                state="menu"
+            _touch_reset(p)
     _music_state()
     queue_redraw()
 
@@ -1139,6 +1144,8 @@ func _back() -> void:
                 _skip_recovery()
         "relic_reveal":
             _finish_relic_reward(false)
+        "relic_detail":
+            state="collection"
         "paused":
             state="playing"
         "levels","progress","collection":
@@ -1158,16 +1165,27 @@ func _back() -> void:
     _music_state()
     queue_redraw()
 
+func _open_level_map() -> void:
+    mode="quest"
+    save.data["mode"]=mode
+    save.save_all()
+    state="levels"
+
+func _toggle_hammer() -> void:
+    if hammers_left<=0:
+        hammer_mode=false
+        status_message="No hammers left."
+        return
+    hammer_mode=not hammer_mode
+    status_message="Tap a gem to break it!" if hammer_mode else "Hammer cancelled."
+
 func _touch_menu(p: Vector2) -> void:
     if _inside(p,629,81,69,69):
         settings_return="menu"
         state="settings"
         return
     if _inside(p,483,525,154,54):
-        mode="quest"
-        save.data["mode"]=mode
-        save.save_all()
-        state="levels"
+        _open_level_map()
         return
     if _inside(p,87,583,248,59):
         mode="quest"
@@ -1301,11 +1319,7 @@ func _touch_game(start: Vector2, p: Vector2) -> void:
                 1:
                     _shuffle()
                 2:
-                    if hammers_left > 0:
-                        hammer_mode = not hammer_mode
-                        status_message = "Tap a gem to break it!" if hammer_mode else "Hammer cancelled."
-                    else:
-                        status_message = "No hammers left."
+                    _toggle_hammer()
                 3:
                     _undo_last()
             return
@@ -2217,85 +2231,113 @@ func _finish_relic_reward(open_collection:bool=false) -> void:
     _music_state()
     queue_redraw()
 
+func _collection_tab_rect(world:int,wide:bool=false)->Rect2:
+    return Rect2(360+world*288,129,269,72) if wide else Rect2(47+world*158,320,146,72)
+
+func _collection_item_rect(slot:int,wide:bool=false)->Rect2:
+    return Rect2(105+slot*375,300,345,460) if wide else Rect2(65+(slot%2)*296,616+int(slot/2)*244,278,237)
+
+func _touch_collection(p:Vector2,wide:bool)->void:
+    for w in range(4):
+        if _collection_tab_rect(w,wide).has_point(p):
+            album_world=w
+            return
+    for i in range(4):
+        if _collection_item_rect(i,wide).has_point(p) and save.has_relic(album_world,i):
+            save.acknowledge_relic(album_world,i)
+            detail_world=album_world
+            detail_slot=i
+            state="relic_detail"
+            return
+
+func _fit_label(value:String,x:float,y:float,size:int,max_width:float,color:Color=CREAM)->void:
+    var f:Font=ui_font if ui_font!=null else ThemeDB.fallback_font
+    var point_size:=size
+    while point_size>12 and f.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,point_size+(2 if save.pref("large_text") else 0)).x>max_width:
+        point_size-=1
+    _label(value,x,y,point_size,color,true)
+
+func _wrapped_history(value:String,rect:Rect2,size:int)->void:
+    var f:Font=ui_font if ui_font!=null else ThemeDB.fallback_font
+    var paragraph:=TextParagraph.new()
+    paragraph.width=rect.size.x
+    paragraph.alignment=HORIZONTAL_ALIGNMENT_LEFT
+    paragraph.add_string(value,f,size+(2 if save.pref("large_text") else 0))
+    paragraph.draw(get_canvas_item(),rect.position,CREAM)
+
+func _relic_action_rect(index:int,wide:bool)->Rect2:
+    if wide:return Rect2(430+index*251,743,238,64)
+    return Rect2(88,1080+index*74,544,66)
+
+func _draw_relic_entry(world:int,slot:int,wide:bool,revealing:bool)->void:
+    var entry:=RelicCatalog.entry(world,slot)
+    if entry.is_empty():return
+    var cx:=800.0 if wide else 360.0
+    var r:=Rect2(370,45,860,800) if wide else Rect2(45,184,630,1140)
+    draw_rect(Rect2(Vector2.ZERO,Vector2(1600,900) if wide else BASE_SIZE),Color(.02,.012,.065,.86))
+    _panel(r,BrandTheme.SURFACE,true)
+    var top:=r.position.y
+    _label("RELIC DISCOVERED" if revealing else "RELIC JOURNAL",cx,top+63,25,GOLD,true)
+    _tex("relic_placeholder",Rect2(cx-70,top+90,140,140))
+    _fit_label(entry.name,cx,top+282,35,r.size.x-68)
+    _fit_label(entry.period,cx,top+322,21,r.size.x-68,MUTED)
+    _fit_label(entry.kind,cx,top+354,21,r.size.x-68)
+    _wrapped_history(entry.history,Rect2(r.position.x+52,top+395,r.size.x-104,200 if wide else 370),25 if wide else 27)
+    _fit_label("Source: "+entry.source,cx,top+(660 if wide else 817),20,r.size.x-68,MUTED)
+    _button(_relic_action_rect(0,wide),"CONTINUE" if revealing else "BACK TO RELICS",true,22)
+    _button(_relic_action_rect(1,wide),"VIEW RELICS" if revealing else "MUSEUM SOURCE",false,21)
+    if revealing:_button(_relic_action_rect(2,wide),"MUSEUM SOURCE",false,21)
+
 func _draw_relic_reveal(wide:bool=false) -> void:
     var reward:Dictionary=save.next_relic_reward()
     if reward.is_empty():return
-    var rw:int=clampi(int(reward.get("world",0)),0,3)
-    var slot:int=clampi(int(reward.get("slot",0)),0,3)
-    var name:String="ANCIENT RELIC"
-    if rw<relic_catalog.size() and slot<relic_catalog[rw].size():
-        name=str(relic_catalog[rw][slot])
-    var center_x:float=800.0 if wide else 360.0
-    var elapsed:float=maxf(0.0,clock-reveal_started)
-    var quiet:bool=save.pref("reduce_motion")
-    var pulse:float=0.0 if quiet else .5+.5*sin(elapsed*3.4)
-    if wide:
-        _rect(Rect2(0,0,1600,900),Color(.02,.012,.065,.81),0)
-        _panel(Rect2(370,48,860,802),Color("#35214f"),true)
-        _fancy("RELIC FOUND!",center_x,153,57)
-        var icon_center:=Vector2(center_x,365)
-        _tex("relic_%s_%s" % [rw,slot],Rect2(667,219,266,270))
-        if not quiet:
-            draw_arc(icon_center,171+pulse*13,0,TAU,90,Color(1,.84,.43,.56+pulse*.22),5.0,true)
-        _fancy(name.to_upper(),center_x,543,35)
-        _label("%s  •  WORLD RESTORED %s / 4" % [WORLD_NAMES[rw],save.world_stage(rw)],center_x,615,24,CREAM,true)
-        _button(Rect2(433,700,340,80),"CONTINUE",true,29)
-        _button(Rect2(822,700,350,80),"VIEW RELICS",false,27)
-    else:
-        _rect(Rect2(0,0,720,1440),Color(.02,.012,.065,.8),0)
-        _panel(Rect2(55,260,610,881),Color("#35214f"),true)
-        _fancy("RELIC FOUND!",center_x,383,45)
-        var icon_center:=Vector2(center_x,688)
-        if not quiet:
-            draw_arc(icon_center,195+pulse*17,0,TAU,90,Color(1,.84,.43,.51+pulse*.28),5.0,true)
-            for i in range(12):
-                var theta:float=float(i)*TAU/12.0+elapsed*.38
-                var pt:Vector2=icon_center+Vector2(cos(theta),sin(theta))*(216.0+pulse*16)
-                _tex("spark_star",Rect2(pt-Vector2(13,13),Vector2(26,26)),
-                    Color(1,.9,.59,.35+pulse*.55))
-        var zoom:float=0.97 if quiet else .96+.04*minf(1.0,elapsed)*(.7+.3*pulse)
-        var size:float=319.0*zoom
-        _tex("relic_%s_%s" % [rw,slot],
-            Rect2(icon_center-Vector2(size,size)*.5,Vector2(size,size)))
-        _fancy(name.to_upper(),center_x,950,32)
-        _label("%s  •  RESTORATION %s / 4" % [WORLD_SHORT[rw],save.world_stage(rw)],center_x,999,21,CREAM,true)
-        _button(Rect2(92,1034,258,75),"CONTINUE",true,23)
-        _button(Rect2(370,1034,258,75),"VIEW RELICS",false,22)
+    _draw_relic_entry(int(reward.get("world",0)),int(reward.get("slot",0)),wide,true)
+
+func _draw_relic_detail(wide:bool=false)->void:
+    _draw_relic_entry(detail_world,detail_slot,wide,false)
+
+func _open_relic_source(world:int,slot:int)->void:
+    var entry:=RelicCatalog.entry(world,slot)
+    if not entry.is_empty():OS.shell_open(entry.url)
+
+func _touch_relic_detail(p:Vector2,wide:bool)->void:
+    if _relic_action_rect(0,wide).has_point(p):state="collection"
+    elif _relic_action_rect(1,wide).has_point(p):_open_relic_source(detail_world,detail_slot)
 
 func _touch_relic_reveal(p:Vector2,wide:bool=false)->void:
-    if wide:
-        if _inside(p,433,700,340,80):_finish_relic_reward(false)
-        elif _inside(p,822,700,350,80):_finish_relic_reward(true)
-    else:
-        if _inside(p,92,1034,258,75):_finish_relic_reward(false)
-        elif _inside(p,370,1034,258,75):_finish_relic_reward(true)
+    if _relic_action_rect(0,wide).has_point(p):_finish_relic_reward(false)
+    elif _relic_action_rect(1,wide).has_point(p):_finish_relic_reward(true)
+    elif _relic_action_rect(2,wide).has_point(p):
+        var reward:Dictionary=save.next_relic_reward()
+        if not reward.is_empty():_open_relic_source(int(reward.world),int(reward.slot))
 
 func _draw_collection() -> void:
-    _title("RELIC COLLECTION","Restore each world by completing its quests")
+    _title("RELIC COLLECTION","Discover real objects from history")
     _button(Rect2(48,225,154,64),"BACK")
     for w in range(4):
-        var xx:=47+w*158
-        _button(Rect2(xx,320,146,72),WORLD_SHORT[w],album_world==w,18)
-    _panel(Rect2(40,422,640,785),Color("#2c2048"),true)
+        _button(_collection_tab_rect(w),WORLD_SHORT[w],album_world==w,18)
+    _panel(Rect2(40,422,640,785),BrandTheme.SURFACE,false)
     _fancy(WORLD_NAMES[album_world],360,505,29)
     var stage: int=save.world_stage(album_world)
     _label("WORLD RESTORATION: %s / 4" % stage,360,558,23,CREAM,true)
-    _rect(Rect2(100,578,520,18),Color("#322745"),8)
-    _rect(Rect2(100,578,130.0*stage,18),Color("#4adbef"),8)
+    _rect(Rect2(100,578,520,18),BrandTheme.BACKGROUND,8)
+    _rect(Rect2(100,578,130.0*stage,18),BrandTheme.ACCENT,8)
     for i in range(4):
-        var xx:=88+(i%2)*284
-        var yy:=635+int(i/2)*242
-        var owned: bool=save.has_relic(album_world,i)
-        var tint:=Color.WHITE if owned else Color(.2,.18,.32,.7)
-        _tex("relic_%d_%d" % [album_world,i],Rect2(xx,yy,190,176),tint)
-        var entries: Array=JSON.parse_string(FileAccess.get_file_as_string("res://data/levels_v06.json")).get("relics",[])
-        var title: String=str(entries[album_world][i]) if entries.size()>album_world else "ANCIENT RELIC"
-        _label(title if owned else "MISSING RELIC",xx+93,yy+193,17,GOLD if owned else MUTED,true)
-        if save.relic_is_new(album_world,i):
-            _rect(Rect2(xx+139,yy+8,55,29),Color("#a0335d"),11,GOLD,2)
-            _label("NEW",xx+165,yy+28,17,CREAM,true)
-        _label("COMPLETE LEVEL %s" % ((i+1)*3),xx+93,yy+217,16,CREAM,true)
-    _label("RELICS: %s / 16  •  COMPLETION RESTORES THE WORLD" % save.relic_total(),360,1314,18,GOLD,true)
+        _draw_collection_item(i,false)
+    _label("RELICS: %s / 16  •  Tap an unlocked relic to learn its story" % save.relic_total(),360,1314,17,MUTED,true)
+
+func _draw_collection_item(slot:int,wide:bool)->void:
+    var rect:=_collection_item_rect(slot,wide)
+    var owned:=save.has_relic(album_world,slot)
+    _panel(rect,BrandTheme.SURFACE,false)
+    var cx:=rect.get_center().x
+    var size:=188.0 if wide else 112.0
+    _tex("relic_placeholder",Rect2(cx-size/2,rect.position.y+21,size,size),Color.WHITE if owned else Color(.35,.35,.43,.65))
+    var entry:=RelicCatalog.entry(album_world,slot)
+    _fit_label(entry.name if owned else "UNDISCOVERED",cx,rect.position.y+(259 if wide else 156),24 if wide else 20,rect.size.x-18,CREAM if owned else MUTED)
+    _fit_label("COMPLETE LEVEL %s" % ((slot+1)*3) if not owned else "READ HISTORY",cx,rect.position.y+(306 if wide else 200),19,rect.size.x-18,GOLD if owned else MUTED)
+    if save.relic_is_new(album_world,slot):
+        _label("NEW",cx,rect.position.y+23,15,BrandTheme.MAGENTA,true)
 
 func _draw_portrait_tablet_game() -> void:
     _draw_logo(180,14,540,161)
@@ -2310,16 +2352,17 @@ func _draw_portrait_tablet_game() -> void:
     _fancy(str(score),130,262,33)
     _label("MOVES",728,215,19,GOLD,true)
     _fancy(str(moves_used) if mode=="quest" else str(moves_left),728,262,32)
-    _label("LEVEL %s • %s" % [level,WORLD_SHORT[world_index]],448,246,24,INK,true,display_font)
+    _label("LEVEL %s • %s" % [level,WORLD_SHORT[world_index]] if mode=="quest" else "ARCADE • %s" % WORLD_SHORT[world_index],448,246,24,INK,true,display_font)
     _tex("parchment",Rect2(30,299,840,104))
-    var amount:=start_gems-QuestRules.remaining(board) if mode=="quest" else score
-    var goal:=start_gems if mode=="quest" else score_target
-    _label("CLEAR 75% TO PASS" if mode=="quest" else "ARCADE OBJECTIVE",177,347,25,INK,false,display_font)
+    var hud:=_goal_hud()
+    _label(hud.title,177,347,25,INK,false,display_font)
+    if hud.collect:
+        _label(SYMBOLS[world_index][target_glyph],100,370,42,INK,true,_glyph_font(target_glyph))
     _rect(Rect2(195,357,481,20),Color("#4e4356"),9)
-    _rect(Rect2(195,357,maxf(4,481.0*float(amount)/maxf(1.0,float(goal))),20),Color("#43d4f3"),9)
+    _rect(Rect2(195,357,481.0*hud.ratio,20),BrandTheme.ACCENT,9)
     if mode=="quest":
-        _draw_star_checkpoints(Rect2(195,357,481,20),float(amount)/float(maxi(1,goal)))
-    _label("%s / %s" % [amount,goal],764,378,23,INK,true)
+        _draw_star_checkpoints(Rect2(195,357,481,20),hud.ratio)
+    _label("%s / %s" % [hud.display_amount,hud.target],764,378,23,INK,true)
     _tex("board_frame",Rect2(24,376,854,844))
     _tex("mural_%d" % world_index,Rect2(ORIGIN,CELL*Vector2(8,8)),Color(1,1,1,.63))
     _draw_tiles()
@@ -2353,7 +2396,7 @@ func _draw_portrait_tablet_overlay()->void:
         _button(Rect2(200,853,500,84),_rescue_secondary_label())
     else:
         _draw_result_stars(450,561,earned_stars if state=="victory" else 0,44)
-        _label("CLEAR RATE: %.0f%%" % QuestProgress.clear_rate(start_gems,QuestRules.remaining(board)),450,651,24,GOLD,true)
+        _label("CLEAR RATE: %.0f%%" % QuestProgress.clear_rate(start_gems,QuestRules.remaining(board)) if mode=="quest" else "SCORE: %s" % score,450,651,24,GOLD,true)
         _button(Rect2(200,733,500,84),_result_primary_label(),true,28)
         _button(Rect2(200,853,500,84),"HOME")
 
@@ -2374,7 +2417,7 @@ func _gesture_portrait_tablet(start:Vector2,p:Vector2)->void:
                             _show_hint()
                             _save_current()
                     1:_shuffle()
-                    2:hammer_mode=not hammer_mode
+                    2:_toggle_hammer()
                     3:_undo_last()
                 return
         _tablet_touch_board(start,p)
@@ -2414,14 +2457,15 @@ func _draw_tablet_game() -> void:
     _label("MOVES",1290,317,19,CREAM,true)
     _fancy(str(moves_used) if mode=="quest" else str(moves_left),1290,356,32)
     _tex("parchment",Rect2(803,387,638,137))
-    _label("CLEAR 75% TO PASS" if mode=="quest" else "ARCADE OBJECTIVE",1119,441,27,INK,true,display_font)
-    var amount:=start_gems-QuestRules.remaining(board) if mode=="quest" else score
-    var target:=start_gems if mode=="quest" else score_target
+    var hud:=_goal_hud()
+    _label(hud.title,1119,441,27,INK,true,display_font)
+    if hud.collect:
+        _label(SYMBOLS[world_index][target_glyph],844,482,38,INK,true,_glyph_font(target_glyph))
     _rect(Rect2(885,466,397,21),Color("#3b3852"),12)
-    _rect(Rect2(885,466,maxf(4.0,397.0*float(amount)/maxf(1.0,float(target))),21),Color("#41d7f3"),12)
+    _rect(Rect2(885,466,397.0*hud.ratio,21),BrandTheme.ACCENT,12)
     if mode=="quest":
-        _draw_star_checkpoints(Rect2(885,466,397,21),float(amount)/float(maxi(1,target)))
-    _label("%s / %s" % [amount,target],1373,484,20,INK,true)
+        _draw_star_checkpoints(Rect2(885,466,397,21),hud.ratio)
+    _label("%s / %s" % [hud.display_amount,hud.target],1373,484,20,INK,true)
     _label(status_message,1159,577,19,CREAM,true)
     for i in range(4):
         var bx:=801+(i%4)*174
@@ -2440,7 +2484,7 @@ func _draw_tablet_game() -> void:
 func _draw_tablet_menu() -> void:
     _draw_logo(490,12,620,200)
     _gear_icon(Rect2(1475,24,82,82))
-    _label("MATCH. DISCOVER. AWAKEN.",800,223,23,GOLD,true,display_font)
+    _label(Brand.TAGLINE,800,223,23,CREAM,true)
     _fancy("CHOOSE YOUR WORLD",800,274,32)
     for i in range(4):
         var xx:=50+i*384
@@ -2474,7 +2518,7 @@ func _draw_tablet_levels() -> void:
             rect.get_center().x,rect.position.y+167,20,GOLD if unlocked else MUTED,true)
         if lvl%3==0:
             var slot:int=int(lvl/3)-1
-            _tex("relic_%d_%d" % [world_index,slot],
+            _tex("relic_placeholder",
                 Rect2(rect.end.x-51,rect.position.y+5,44,44),
                 Color.WHITE if save.has_relic(world_index,slot) else Color(.5,.4,.55,.7))
     _label("Milestone relics: 3  •  6  •  9  •  12",800,816,25,GOLD,true)
@@ -2484,16 +2528,11 @@ func _draw_tablet_collection() -> void:
     _fancy("THE RELIC COLLECTION",800,82,48)
     _button(Rect2(50,30,200,75),"BACK")
     for w in range(4):
-        _button(Rect2(360+w*288,129,269,72),WORLD_SHORT[w],w==album_world,20)
+        _button(_collection_tab_rect(w,true),WORLD_SHORT[w],w==album_world,20)
     _label("WORLD RESTORATION: %s / 4" % save.world_stage(album_world),800,254,30,GOLD,true)
     for i in range(4):
-        var xx:=125+i*375
-        var owned:=save.has_relic(album_world,i)
-        _tex("relic_%d_%d" % [album_world,i],Rect2(xx,324,305,315),Color.WHITE if owned else Color(.3,.3,.4,.75))
-        _label("RESTORED" if owned else "LOCKED",xx+153,685,25,GOLD if owned else MUTED,true)
-        if save.relic_is_new(album_world,i):
-            _label("NEW",xx+153,705,19,Color("#ff8db7"),true)
-        _label("LEVEL %s" % ((i+1)*3),xx+153,736,22,CREAM,true)
+        _draw_collection_item(i,true)
+    _label("Tap an unlocked relic to discover its history",800,829,23,MUTED,true)
 
 func _draw_tablet_progress() -> void:
     _fancy("YOUR ADVENTURE",800,93,47)
@@ -2520,12 +2559,20 @@ func _draw_tablet_settings() -> void:
     "AMBIENT MOTION","GEM SHIMMER","REACTIVE LIGHT","SCREEN SHAKE","LOW EFFECTS"]
     for i in range(keys.size()):
         var x:=110+int(i/6)*720
-        var y:=168+(i%6)*111
-        _panel(Rect2(x,y,665,92),Color("#33214d"),false)
-        _label(labels[i],x+31,y+56,22,CREAM)
-        _rect(Rect2(x+522,y+17,119,61),Color("#396c59") if save.pref(keys[i]) else Color("#4c3450"),17,GOLD,2)
-        _label("ON" if save.pref(keys[i]) else "OFF",x+582,y+56,21,CREAM,true)
-    _label("MUSIC VOLUME: %s%%       EFFECTS VOLUME: %s%%" % [save.setting_int("music_volume"),save.setting_int("sfx_volume")],800,864,22,GOLD,true)
+        var y:=142+(i%6)*91
+        _panel(Rect2(x,y,665,80),Color("#33214d"),false)
+        _label(labels[i],x+31,y+50,22,CREAM)
+        _rect(Rect2(x+522,y+12,119,56),Color("#396c59") if save.pref(keys[i]) else Color("#4c3450"),17,GOLD,2)
+        _label("ON" if save.pref(keys[i]) else "OFF",x+582,y+48,21,CREAM,true)
+    for i in range(2):
+        var x:=105.0+i*490.0
+        var key:="music_volume" if i==0 else "sfx_volume"
+        var val:=save.setting_int(key,80)
+        _label(("Music volume" if i==0 else "Effects volume")+"  %s%%" % val,x,751,22,CREAM)
+        _rect(Rect2(x,775,360,20),BrandTheme.BACKGROUND,9,BrandTheme.OUTLINE,2)
+        _rect(Rect2(x,775,360.0*val/100.0,20),BrandTheme.ACCENT,9)
+        draw_circle(Vector2(x+360.0*val/100.0,785),12,CREAM)
+    _button(Rect2(1090,743,425,74),"RESET SAVED PROGRESS",false,21)
 
 func _draw_tablet_overlay() -> void:
     _rect(Rect2(0,0,1600,900),Color(.02,.01,.07,.78),0)
@@ -2573,7 +2620,7 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
                     return
                 _start_level(world_index,save.unlocked_level(world_index) if mode=="quest" else 1)
             elif _inside(p,122,835,360,57):
-                mode="quest";state="levels"
+                _open_level_map()
             elif _inside(p,616,835,360,57):
                 state="progress"
             elif _inside(p,1110,835,360,57):
@@ -2594,8 +2641,7 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
                                 hints_left-=1;boosters_used+=1;_show_hint();_save_current()
                         1:_shuffle()
                         2:
-                            hammer_mode=not hammer_mode
-                            status_message="Select a gem to smash" if hammer_mode else "Hammer cancelled"
+                            _toggle_hammer()
                         3:_undo_last()
                     return
             _tablet_touch_board(start,p)
@@ -2625,11 +2671,9 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
         "collection":
             if _inside(p,50,30,200,75):state="menu"
             else:
-                for w in range(4):
-                    if _inside(p,360+w*288,129,269,72):album_world=w
-                for i in range(4):
-                    if _inside(p,125+i*375,324,305,340) and save.has_relic(album_world,i):
-                        save.acknowledge_relic(album_world,i)
+                _touch_collection(p,true)
+        "relic_detail":
+            _touch_relic_detail(p,true)
         "progress":
             if _inside(p,50,30,200,75):state="menu"
             elif _inside(p,614,832,400,64):
@@ -2639,17 +2683,25 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
             if _inside(p,50,30,200,75):state="progress"
         "settings","settings_fx":
             if _inside(p,50,26,205,75):
-                state=settings_return
+                state="settings" if state=="settings_fx" else settings_return
             else:
+                for i in range(2):
+                    var x:=105.0+i*490.0
+                    if Rect2(x-14,752,388,73).has_point(p):
+                        save.set_int("music_volume" if i==0 else "sfx_volume",clampi(int(round((p.x-x)/36.0))*10,0,100))
+                        return
+                if Rect2(1090,743,425,74).has_point(p):
+                    state="reset_confirm"
+                    return
                 var keys:=["music","sfx","haptics","reduce_motion","color_assist","auto_hints","large_text",
                     "ambient_motion","gem_shimmer","reactive_light","screen_shake","low_effects"]
                 for i in range(keys.size()):
                     var x:=110+int(i/6)*720
-                    var y:=168+(i%6)*111
-                    if _inside(p,x,y,665,92):
+                    var y:=142+(i%6)*91
+                    if _inside(p,x,y,665,80):
                         save.toggle_pref(keys[i]);return
         "reset_confirm":
-            state="settings"
+            _touch_reset(p,true)
 
 func _tablet_touch_board(start:Vector2,p:Vector2) -> void:
     if fall_age<.26:return

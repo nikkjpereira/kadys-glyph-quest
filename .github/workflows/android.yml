@@ -213,7 +213,7 @@ jobs:
           grep -q 'Verified using v1 scheme (JAR signing): true' build/legacy-signatures.txt
           jarsigner -verify "$APK"
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$APK" | head -25
-          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$APK" | grep -q "application-label:'Runefall'"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$APK" | grep -q "application-label:'Lost Ages'"
           "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$APK"
           sha256sum "$APK"
 

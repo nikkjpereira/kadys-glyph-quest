@@ -19,7 +19,7 @@ func _check()->void:
         fail("World-map hit boxes invalid");return
     game.save.record_victory(0,3,1030,2)
     if not game.save.has_relic(0,0) or game.save.world_stage(0)!=1:
-        fail("Level 3 did not award the Frost Rune and restoration");return
+        fail("Level 3 did not award the first relic and restoration");return
     var reward:Dictionary=game.save.next_relic_reward()
     if reward.is_empty() or reward.get("key","")!="0-0":
         fail("First-time reward was not queued");return

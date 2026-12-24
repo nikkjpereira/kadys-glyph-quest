@@ -5,10 +5,10 @@ config_version=5
 config/name="Runefall"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/description="Match. Discover. Awaken."
-config/icon="res://assets/runefall/runefall_icon_512.png"
-boot_splash/bg_color=Color(0.05,0.03,0.13,1)
-boot_splash/image="res://assets/runefall/runefall_splash.png"
+config/description="Lost Ages: Echoes of Time — Master the puzzle. Unlock the past."
+config/icon="res://assets/lost_ages/icon.png"
+boot_splash/bg_color=Color(0.094,0.043,0.208,1)
+boot_splash/image="res://assets/lost_ages/splash.png"
 
 [display]
 window/size/viewport_width=720
