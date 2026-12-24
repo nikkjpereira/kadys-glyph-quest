@@ -1,6 +1,9 @@
 name: Validate develop
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - develop
   push:
     branches:
       - develop
@@ -17,6 +20,11 @@ jobs:
         with:
           version: 4.7.2
           use-dotnet: false
+      - name: Cache open-license fonts
+        uses: actions/cache@v4
+        with:
+          path: assets/fonts
+          key: lost-ages-fonts-v1-${{ hashFiles('tools/prepare_assets.py') }}
       - name: Prepare asset fonts
         run: python3 tools/prepare_assets.py
       - name: Import and script validation
@@ -42,13 +50,19 @@ jobs:
           grep -q "PASS: V0.7.5 SPECIALS" build/specials.log
           timeout 60s godot --headless --path . --script res://tests/rewarded_rescue.gd 2>&1 | tee build/rescue.log
           grep -q "PASS: REWARDED RESCUE" build/rescue.log
+      - name: R02 UI navigation and relic catalog
+        run: |
+          set -o pipefail
+          timeout 50s godot --headless --path . --script res://tests/ui_r02.gd 2>&1 | tee build/ui-r02.log
+          grep -q "PASS: R02 UI FOUNDATION" build/ui-r02.log
+          if grep -E "SCRIPT ERROR|R02 FAIL" build/ui-r02.log; then exit 1; fi
       - name: Screenshot phone and tablet
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb >/dev/null
           timeout 110s xvfb-run -a -s "-screen 0 2200x2000x24" godot --path . --resolution 720x1440 --rendering-method gl_compatibility --script res://tools/capture_v075.gd 2>&1 | tee build/screenshots-v075.log
           grep -q "PASS: V0.7.5 UI CAPTURE" build/screenshots-v075.log
-          for name in home_phone home_tablet home_landscape world_map_phone map_landscape relic_found_phone relic_found_landscape collection_phone; do
+          for name in home_phone home_tablet home_landscape world_map_phone map_landscape relic_found_phone relic_found_tablet relic_found_landscape collection_phone relic_detail_phone relic_detail_tablet relic_detail_landscape game_landscape settings_landscape reset_landscape arcade_portrait_tablet; do
             test -s "build/visual/v075_$name.png"
           done
       - name: Upload screenshots

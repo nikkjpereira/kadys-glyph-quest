@@ -3,6 +3,16 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'scripts/**'
+      - 'assets/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'tests/**'
+      - 'tools/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
       rescue_preview:
@@ -22,13 +32,23 @@ permissions:
 
 jobs:
   android:
-    if: inputs.signed_preview_asset == ''
+    if: github.event_name != 'workflow_dispatch' || inputs.signed_preview_asset == ''
     name: Verify and build Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Check out pre-R02 baseline for upgrade QA
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: 7fea8d0c9038f4f82c62694e4558b546887571d9
+          path: r02-prior
+      - name: Separate baseline from current Godot project
+        if: github.event_name == 'pull_request'
+        run: mv r02-prior "$RUNNER_TEMP/r02-prior"
 
       - name: Java 17
         uses: actions/setup-java@v4
@@ -51,6 +71,11 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Cache open-license fonts
+        uses: actions/cache@v4
+        with:
+          path: assets/fonts
+          key: lost-ages-fonts-v1-${{ hashFiles('tools/prepare_assets.py') }}
       - name: Prepare fonts and launcher icons
         run: python3 tools/prepare_assets.py
 
@@ -178,6 +203,42 @@ jobs:
           mkdir -p build
           keytool -genkeypair -keystore "$RUNNER_TEMP/kady-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Enable emulator architecture for PR debug pair
+        if: github.event_name == 'pull_request'
+        run: |
+          # Do not change the committed production export preset.
+          for preset in export_presets.cfg "$RUNNER_TEMP/r02-prior/export_presets.cfg"; do
+            printf '\narchitectures/x86_64=true\n' >> "$preset"
+          done
+
+      - name: Build prior signed debug APK and verify source save migration
+        if: github.event_name == 'pull_request'
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/kady-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/kady-debug.keystore" /tmp/kady-debug.keystore
+          export FIXTURE="$PWD/build/upgrade-fixture.json"
+          prior="$RUNNER_TEMP/r02-prior"
+          mkdir -p "$prior/assets/fonts"
+          cp -a assets/fonts/. "$prior/assets/fonts/"
+          (cd "$prior" && python3 tools/prepare_assets.py && godot --headless --editor --import)
+          # Limit XDG_DATA_HOME to the save test; Godot also resolves export
+          # templates through that variable and the SDK setup uses default paths.
+          (
+            export XDG_DATA_HOME="$RUNNER_TEMP/r02-save-fixture"
+            mkdir -p "$XDG_DATA_HOME"
+            godot --headless --path "$prior" --script res://tests/preview_upgrade.gd -- seed
+            test -s "$FIXTURE"
+            godot --headless --path . --script res://tests/preview_upgrade.gd | tee build/r02-save-upgrade.log
+            grep -F 'PASS: Preview 1 saved quest restored' build/r02-save-upgrade.log
+          )
+          godot --headless --path "$prior" --export-debug Android "$PWD/build/r02-prior.apk"
+          test -s build/r02-prior.apk
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs build/r02-prior.apk | tee build/r02-prior-certs.txt
+
       - name: Build signed debug APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/kady-debug.keystore
@@ -213,9 +274,21 @@ jobs:
           grep -q 'Verified using v1 scheme (JAR signing): true' build/legacy-signatures.txt
           jarsigner -verify "$APK"
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$APK" | head -25
-          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$APK" | grep -q "application-label:'Runefall'"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$APK" | grep -q "application-label:'Lost Ages'"
           "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$APK"
           sha256sum "$APK"
+
+      - name: Check PR package identity and same-key debug signing
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging build/runefall-v0.7.5-debug.apk > build/r02-package.txt
+          grep -F "name='com.nefariousmedia.kadysglyphquest' versionCode='12' versionName='0.7.5'" build/r02-package.txt
+          grep -F "application-label:'Lost Ages'" build/r02-package.txt
+          prior_cert=$(grep -F 'certificate SHA-256 digest:' build/r02-prior-certs.txt)
+          current_cert=$(grep -F 'certificate SHA-256 digest:' build/signatures.txt)
+          test -n "$prior_cert"
+          test "$prior_cert" = "$current_cert"
 
       - name: Verify playtest package identity
         if: inputs.rescue_preview
@@ -231,7 +304,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Verify APK installs on a fresh Android 16 emulator
+      - name: Verify APK install or PR upgrade on Android 16 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -243,9 +316,21 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            adb install -r --no-incremental build/runefall-v0.7.5-debug.apk
+            if [ "${{ github.event_name }}" = pull_request ]; then bash tools/r02_android_upgrade.sh; else adb install -r --no-incremental build/runefall-v0.7.5-debug.apk; fi
             adb shell pm path ${{ inputs.rescue_preview && 'com.nefariousmedia.runefall.preview' || 'com.nefariousmedia.kadysglyphquest' }} | grep '^package:'
 
+
+      - name: Upload PR upgrade evidence
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lost-Ages-R02-Android-Upgrade-QA
+          path: |
+            build/r02-*.txt
+            build/r02-*.log
+            build/r02-*.png
+            build/signatures.txt
+            build/legacy-signatures.txt
 
       - name: Name the standalone playtest APK
         if: inputs.rescue_preview
@@ -255,13 +340,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.rescue_preview && 'Runefall-Rescue-Candidate' || 'Runefall-Android-v0.7.5' }}
-          path: build/*.apk
+          path: |
+            build/runefall-v0.7.5-debug.apk
+            build/runefall-v0.8.0-rescue.2-preview.apk
           if-no-files-found: error
           retention-days: 30
 
   stage-upgrade-apks:
     name: Read the private draft and check its digest
-    if: inputs.signed_preview_asset != ''
+    if: github.event_name == 'workflow_dispatch' && inputs.signed_preview_asset != ''
     # GitHub restricts draft release assets to users with push access.
     permissions:
       contents: write

@@ -1,10 +1,12 @@
 extends RefCounted
 ## Rename-safe metadata. Updating a public store brand does not require
 ## changing the Android package ID (which would break installed apps).
-const DISPLAY_NAME := "Runefall"
-const TITLE_LINE_1 := "RUNEFALL"
-const TITLE_LINE_2 := ""
-const TAGLINE := "Match. Discover. Awaken."
+const DISPLAY_NAME := "Lost Ages: Echoes of Time"
+const TITLE_LINE_1 := "LOST AGES"
+const TITLE_LINE_2 := "ECHOES OF TIME"
+const TAGLINE := "Master the puzzle. Unlock the past."
+const SECONDARY_TAGLINE := "History is yours to unravel."
+const INTERNAL_PROJECT_NAME := "Runefall"
 const VERSION := "0.7.5"
 const ANDROID_APPLICATION_ID := "com.nefariousmedia.kadysglyphquest"
 const ADS_ENABLED := false

@@ -1,0 +1,26 @@
+{
+  "name": "Lost Ages: Echoes of Time",
+  "tagline": "Master the puzzle. Unlock the past.",
+  "secondary_tagline": "History is yours to unravel.",
+  "source_package": "Lost_Ages_Echoes_of_Time_Assets_v0.2.zip",
+  "colors": {
+    "turquoise": "#24E5DF",
+    "magenta": "#FF38B8",
+    "violet": "#8438E8",
+    "royal_purple": "#4920A2",
+    "midnight": "#180B35",
+    "text": "#E5FFFD",
+    "muted": "#C5AFE8"
+  },
+  "exports": {
+    "header.webp": "branding/logos/horizontal_lockup.png; trimmed, resized, WebP",
+    "logo.webp": "branding/logos/full_logo_v1.png; trimmed, resized, WebP",
+    "emblem.webp": "branding/emblems/crystal_emblem_master.png; trimmed, resized, WebP",
+    "menu.webp": "environments/backgrounds/crystal_temple_landscape.jpg; existing WebP bytes, corrected extension",
+    "icon.png": "crystal_icon_v1.jpg; resized to 192px PNG",
+    "splash.png": "full_logo_v1.png; resized and placed on opaque midnight brand plate",
+    "adaptive_foreground.png": "flat_emblem_foreground.png; resized to central 282px, centered on transparent 432px canvas",
+    "adaptive_background.png": "geometric_background.jpg; 432px PNG"
+  },
+  "notes": "Approved raster design, not native 4K or vector. Adaptive layers and store artwork still require device/platform verification. No museum photographs included."
+}

@@ -2,6 +2,8 @@
 """Download open-license fonts and generate an Android app icon. No third-party libs."""
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+import time
 import struct
 import zlib
 
@@ -25,11 +27,26 @@ def fetch(url: str, path: Path) -> None:
         return
     print("Fetching", path.name, flush=True)
     req = Request(url, headers={"User-Agent": "KadyGlyphQuest-Builder/0.1"})
-    with urlopen(req, timeout=120) as resp:
-        contents = resp.read()
-    if len(contents) < 100:
-        raise ValueError("Download was suspiciously small: " + url)
-    path.write_bytes(contents)
+    for attempt in range(5):
+        try:
+            with urlopen(req, timeout=120) as resp:
+                contents = resp.read()
+            if len(contents) < 100:
+                raise ValueError("Download was suspiciously small: " + url)
+            path.write_bytes(contents)
+            return
+        except (HTTPError, URLError, TimeoutError) as exc:
+            if attempt == 4:
+                raise
+            if isinstance(exc, HTTPError) and exc.code not in (429, 500, 502, 503, 504):
+                raise
+            delay = min(60, 5 * 2 ** attempt)
+            if isinstance(exc, HTTPError):
+                retry_after = exc.headers.get("Retry-After", "")
+                if retry_after.isdigit():
+                    delay = min(60, max(delay, int(retry_after)))
+            print(f"Temporary download error ({exc}); retry in {delay}s", flush=True)
+            time.sleep(delay)
 
 
 def png_chunk(name: bytes, payload: bytes) -> bytes:
@@ -73,3 +90,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
