@@ -349,6 +349,10 @@ func _draw() -> void:
     # Shade the entire viewport before scaling, including tablet letterbox edges.
     if state in RELIC_SCREENS:
         draw_rect(Rect2(Vector2.ZERO,v),Color(.02,.012,.065,.78))
+    else:
+        var restoration:=save.world_stage(world_index)
+        var darkening:=maxf(.05,.32-float(restoration)*.065) if state in GAMEPLAY_SCREENS else .11
+        draw_rect(Rect2(Vector2.ZERO,v),Color(.03,.007,.05,darkening))
     var extra_x:=90.0 if draw_layout_tablet_portrait and state not in ["playing","paused","victory","failure","recovery","tutorial"] else 0.0
     var shake:=Vector2.ZERO
     if state in GAMEPLAY_SCREENS and save.pref("screen_shake") and not save.pref("reduce_motion") and impact_flash>0.0:
@@ -464,10 +468,7 @@ func _screen_background() -> Texture2D:
 
 func _background() -> void:
     # The full-screen cover (or fallback) was already drawn once in _draw.
-    var restoration:=save.world_stage(world_index)
-    var darkening:=maxf(.05,.32-float(restoration)*.065) if state in ["playing","paused","victory","failure","recovery","tutorial"] else .11
-    draw_rect(Rect2(Vector2.ZERO,_logical_size()),Color(.03,.007,.05,darkening))
-    if state in ["playing","paused","victory","failure","recovery","tutorial"]:
+    if state in GAMEPLAY_SCREENS:
         _draw_restored_world()
     # Lightweight atmospheric dust, warm lens glow and cold rune shimmer.
     if save.pref("ambient_motion") and not save.pref("reduce_motion"):

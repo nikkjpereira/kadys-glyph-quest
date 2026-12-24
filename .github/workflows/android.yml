@@ -221,16 +221,20 @@ jobs:
           set -euo pipefail
           cp "$RUNNER_TEMP/kady-debug.keystore" /tmp/kady-debug.keystore
           export FIXTURE="$PWD/build/upgrade-fixture.json"
-          export XDG_DATA_HOME="$RUNNER_TEMP/r02-save-fixture"
-          mkdir -p "$XDG_DATA_HOME"
           prior="$RUNNER_TEMP/r02-prior"
           mkdir -p "$prior/assets/fonts"
           cp -a assets/fonts/. "$prior/assets/fonts/"
           (cd "$prior" && python3 tools/prepare_assets.py && godot --headless --editor --import)
-          godot --headless --path "$prior" --script res://tests/preview_upgrade.gd -- seed
-          test -s "$FIXTURE"
-          godot --headless --path . --script res://tests/preview_upgrade.gd | tee build/r02-save-upgrade.log
-          grep -F 'PASS: Preview 1 saved quest restored' build/r02-save-upgrade.log
+          # Limit XDG_DATA_HOME to the save test; Godot also resolves export
+          # templates through that variable and the SDK setup uses default paths.
+          (
+            export XDG_DATA_HOME="$RUNNER_TEMP/r02-save-fixture"
+            mkdir -p "$XDG_DATA_HOME"
+            godot --headless --path "$prior" --script res://tests/preview_upgrade.gd -- seed
+            test -s "$FIXTURE"
+            godot --headless --path . --script res://tests/preview_upgrade.gd | tee build/r02-save-upgrade.log
+            grep -F 'PASS: Preview 1 saved quest restored' build/r02-save-upgrade.log
+          )
           godot --headless --path "$prior" --export-debug Android "$PWD/build/r02-prior.apk"
           test -s build/r02-prior.apk
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs build/r02-prior.apk | tee build/r02-prior-certs.txt
@@ -300,7 +304,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Verify APK installs on a fresh Android 16 emulator
+      - name: Verify APK install or PR upgrade on Android 16 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
