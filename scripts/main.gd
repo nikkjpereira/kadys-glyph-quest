@@ -100,6 +100,12 @@ var status_message := "Match three or more identical glyphs!"
 var earned_stars := 0
 var recovery_used := false
 var bonus_rescue_used := false
+var ad_activity:Object
+var reward_ticket:=0
+var ad_failed:=false
+var guide_open:=false
+var power_tip:=0
+const POWER_HELP:=["","Row • clears across","Column • clears vertically","Color • clears matching gems","Burst • clears a 3 × 3 area"]
 var confirming_test_reward := false
 var rescue_preview_enabled := OS.has_feature("debug") and OS.has_feature("rewarded_rescue_preview")
 var ui_font: Font
@@ -232,6 +238,8 @@ func _notification(what: int) -> void:
             _save_current()
 
 func _process(delta: float) -> void:
+    if confirming_test_reward and ad_activity!=null:
+        _reward_result(int(ad_activity.call("pollRescue")))
     clock += delta
     if victory_spark_age>0.0:
         victory_spark_age=maxf(0.0,victory_spark_age-delta)
@@ -377,7 +385,41 @@ func _draw() -> void:
             "reset_confirm":
                 _draw_settings()
                 _draw_reset_confirm()
+    _draw_help()
     draw_set_transform(Vector2.ZERO)
+
+func _help_rect()->Rect2:
+    if draw_layout_landscape:return Rect2(555,623,490,67)
+    if draw_layout_tablet_portrait:return Rect2(200,922,500,67)
+    return Rect2(116,932,488,64)
+
+func _draw_help()->void:
+    var cx:=_help_rect().get_center().x
+    if state=="paused":
+        _button(_help_rect(),"HOW TO PLAY",false,24)
+        if guide_open:
+            var y:=130 if draw_layout_landscape else 420
+            _panel(Rect2(cx-320,y,640,590),Color("#302041"),true)
+            _fancy("HOW TO PLAY",cx,y+76,38)
+            _label("Swap neighbors to match 3. Tap a powered gem.",cx,y+138,21,CREAM,true)
+            for i in range(1,5):
+                _label(POWER_HELP[i],cx,y+155+i*56,24,GOLD,true)
+            _label("Quest stars • 75% / 85% / 100%",cx,y+452,22,CREAM,true)
+            _button(Rect2(cx-205,y+486,410,76),"BACK TO PAUSE",true,23)
+    elif state=="playing" and power_tip>0:
+        var idx:=powers.find(power_tip)
+        if idx<0:return
+        var center:=ORIGIN+Vector2(idx%8+0.5,floori(idx/8.0)+0.5)*CELL
+        draw_arc(center,CELL*0.47,0,TAU,48,GOLD,4,true)
+        var pt:=Vector2(1136,139) if draw_layout_landscape else Vector2(cx,ORIGIN.y-46)
+        _panel(Rect2(pt-Vector2(308,38),Vector2(616,76)),Color("#302041"),true)
+        _label("Tap the ringed gem",pt.x,pt.y-5,18,CREAM,true)
+        _label(POWER_HELP[power_tip],pt.x,pt.y+23,21,GOLD,true)
+
+func _next_relic()->String:
+    for slot in range(4):
+        if not save.has_relic(world_index,slot):return "Next relic • Level %d" % ((slot+1)*3)
+    return "All four relics collected"
 
 func _draw_cover_background(texture:Texture2D,destination:Vector2) -> void:
     # Draw the backdrop exactly once, before logical-size UI transforms.
@@ -601,7 +643,7 @@ func _draw_map_links(wide:bool=false)->void:
 func _draw_levels() -> void:
     _title("WORLD MAP",WORLD_NAMES[world_index])
     _button(Rect2(48,225,144,63),"BACK")
-    _label("Unlock levels • Earn stars • Discover relics",360,334,20,CREAM,true)
+    _label(_next_relic(),360,334,20,CREAM,true)
     _draw_map_links()
     for idx in range(LEVEL_COUNT):
         var lvl:int=idx+1
@@ -637,7 +679,7 @@ func _draw_progress() -> void:
         _rect(Rect2(178,yy+46,maxf(11,447.0*float(save.unlocked_level(i)-1)/float(LEVEL_COUNT)),14),Color("#f0c067"),7)
     _label("ARCADE BEST: %s" % int(save.data.get("arcade_best", 0)),360,1135,21,GOLD,true)
     _label("COMPLETED LEVELS: %s / 48" % save.completion_count(),360,1175,20,CREAM,true)
-    var achievements:Array=["first_match","first_victory","perfect_clear","combo_master","first_relic","restored_world"]
+    var achievements:Array=ACHIEVEMENT_IDS
     var count:int=0
     for id in achievements:
         if bool(save.data["achievements"].get(id,false)):count+=1
@@ -1013,6 +1055,15 @@ func _inside(point: Vector2, x: float, y: float, w: float, h: float) -> bool:
 
 func _gesture(start: Vector2, finish: Vector2) -> void:
     var p := finish
+    if state=="paused" and (guide_open or _help_rect().has_point(p)):
+        guide_open=not guide_open
+        queue_redraw()
+        return
+    if state=="playing" and power_tip>0:
+        if powers.has(power_tip):
+            save.data["power_tips"][str(power_tip)]=true
+            save.save_all()
+        power_tip=0
     _play_sound("tap")
     if draw_layout_landscape:
         _gesture_tablet(start,finish)
@@ -1073,13 +1124,17 @@ func _gesture(start: Vector2, finish: Vector2) -> void:
     queue_redraw()
 
 func _back() -> void:
+    if guide_open:
+        guide_open=false
+        queue_redraw()
+        return
     match state:
         "playing","tutorial":
             state="paused"
             _save_current()
         "recovery":
             if confirming_test_reward:
-                confirming_test_reward=false
+                _cancel_ad()
             else:
                 _skip_recovery()
         "relic_reveal":
@@ -1334,7 +1389,10 @@ func _configure_level(w: int, lvl: int) -> void:
     victory_spark_age=0.0
     recovery_used=false
     bonus_rescue_used=false
-    confirming_test_reward=false
+    _cancel_ad()
+    ad_failed=false
+    power_tip=0
+    guide_open=false
     sparkles.clear()
     popups.clear()
     fall_ghosts.clear()
@@ -1556,6 +1614,7 @@ func _resolve() -> void:
             if powers.size()==64:powers[idx]=0
         if magic_anchor>=0 and powers.size()==64:
             powers[magic_anchor]=magic_kind
+            if not save.data["power_tips"].has(str(magic_kind)):power_tip=magic_kind
             popups.append({"text":"SPECIAL RUNE CHARGED!",
                 "life":1.1,"pos":ORIGIN+Vector2(4*CELL,2*CELL)})
         QuestRules.settle(board,locks,seal_types,powers)
@@ -1795,36 +1854,49 @@ func _claim_qualified() -> void:
 func _rescue_description() -> String:
     if not recovery_used:
         return "Your first rescue is free."
-    if confirming_test_reward:
-        return "Finish this offline test to claim one rescue."
-    return "Optional extra rescue • offline reward test"
+    if confirming_test_reward:return "Loading test ad… Back cancels."
+    if ad_failed:return "No reward. Retry the level or try again."
+    return "Optional test ad for one extra rescue"
 
 func _rescue_action_label() -> String:
-    if not recovery_used:
-        return "FREE RESCUE"
-    return "FINISH TEST & RESCUE" if confirming_test_reward else "TRY TEST REWARD"
+    if not recovery_used:return "FREE RESCUE"
+    return "LOADING…" if confirming_test_reward else "WATCH TEST AD"
 
 func _rescue_secondary_label() -> String:
-    return "CANCEL TEST" if confirming_test_reward else "RETRY LEVEL"
+    return "RETRY LEVEL"
+
+func _cancel_ad() -> void:
+    if confirming_test_reward and ad_activity!=null:ad_activity.call("cancelRescue")
+    confirming_test_reward=false
 
 func _rescue_secondary_action() -> void:
-    if confirming_test_reward:
-        confirming_test_reward=false
-    else:
-        _start_level(world_index,level)
+    _cancel_ad()
+    _start_level(world_index,level)
 
 func _rescue_action() -> void:
-    if state!="recovery" or mode!="quest":
-        return
+    if state!="recovery" or mode!="quest" or confirming_test_reward:return
     if not recovery_used:
         _free_recovery()
-    elif rescue_preview_enabled and not bonus_rescue_used:
-        if confirming_test_reward:
-            confirming_test_reward=false
-            bonus_rescue_used=true
-            _apply_rescue("BONUS RESCUE")
-        else:
-            confirming_test_reward=true
+        return
+    if not rescue_preview_enabled or bonus_rescue_used:return
+    if Engine.has_singleton("AndroidRuntime"):
+        ad_activity=Engine.get_singleton("AndroidRuntime").call("getActivity")
+    if ad_activity==null:
+        ad_failed=true
+        return
+    reward_ticket+=1
+    confirming_test_reward=true
+    ad_failed=false
+    ad_activity.call("requestRescue",reward_ticket)
+
+func _reward_result(result:int) -> void:
+    if not confirming_test_reward or absi(result)!=reward_ticket:return
+    _cancel_ad()
+    ad_failed=result<0
+    if result>0 and state=="recovery" and mode=="quest" and recovery_used and not bonus_rescue_used:
+        bonus_rescue_used=true
+        _apply_rescue("BONUS RESCUE")
+    queue_redraw()
 
 func _free_recovery() -> void:
     if state!="recovery" or mode!="quest" or recovery_used:
@@ -2280,7 +2352,8 @@ func _draw_portrait_tablet_overlay()->void:
         _button(Rect2(200,733,500,84),_rescue_action_label(),true,28)
         _button(Rect2(200,853,500,84),_rescue_secondary_label())
     else:
-        _label("GEMS REMOVED: %s / %s" % [start_gems-QuestRules.remaining(board),start_gems],450,614,24,GOLD,true)
+        _draw_result_stars(450,561,earned_stars if state=="victory" else 0,44)
+        _label("CLEAR RATE: %.0f%%" % QuestProgress.clear_rate(start_gems,QuestRules.remaining(board)),450,651,24,GOLD,true)
         _button(Rect2(200,733,500,84),_result_primary_label(),true,28)
         _button(Rect2(200,853,500,84),"HOME")
 
@@ -2386,7 +2459,7 @@ func _draw_tablet_menu() -> void:
 
 func _draw_tablet_levels() -> void:
     _fancy("THE WORLD MAP",800,84,44)
-    _label(WORLD_NAMES[world_index]+"  •  RELICS "+str(save.world_stage(world_index))+"/4",
+    _label(WORLD_NAMES[world_index]+"  •  RELICS "+str(save.world_stage(world_index))+"/4   •   "+_next_relic(),
         800,130,22,CREAM,true)
     _button(Rect2(40,28,200,72),"BACK",false,24)
     _draw_map_links(true)
@@ -2431,8 +2504,11 @@ func _draw_tablet_progress() -> void:
         _fancy(WORLD_SHORT[w],x+153,569,26)
         _label("LEVEL %s / 12" % save.unlocked_level(w),x+153,615,21,CREAM,true)
         _label("RESTORATION %s / 4" % save.world_stage(w),x+153,666,20,GOLD,true)
-    _label("TOTAL STARS: %s     •     RELICS: %s / 16" % [save.total_stars(),save.relic_total()],800,808,30,GOLD,true)
-    _label("QUEST LEVELS COMPLETED: %s / 48" % save.completion_count(),800,798,19,CREAM,true)
+    _label("TOTAL STARS: %s     •     RELICS: %s / 16" % [save.total_stars(),save.relic_total()],800,742,28,GOLD,true)
+    var count:=0
+    for id in ACHIEVEMENT_IDS:
+        if save.data["achievements"].get(id,false):count+=1
+    _label("LEVELS: %s / 48     •     ACHIEVEMENTS: %s / %s" % [save.completion_count(),count,ACHIEVEMENT_IDS.size()],800,794,21,CREAM,true)
     _button(Rect2(614,832,400,64),"ACHIEVEMENTS",false,23)
 
 func _draw_tablet_settings() -> void:

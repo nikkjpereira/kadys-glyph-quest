@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       rescue_preview:
-        description: Build the offline rewarded-rescue playtest for the Preview app
+        description: Build the Google test rewarded-rescue playtest for the Preview app
         type: boolean
         default: false
 
@@ -167,9 +167,11 @@ jobs:
           sed -i \
             -e 's/custom_features=""/custom_features="rewarded_rescue_preview"/' \
             -e 's/com.nefariousmedia.kadysglyphquest/com.nefariousmedia.runefall.preview/' \
-            -e 's/version\/code=12/version\/code=13/' \
-            -e 's/version\/name="0.7.5"/version\/name="0.8.0-rescue.1"/' export_presets.cfg
-          sed -i 's/const VERSION := "0.7.5"/const VERSION := "0.8.0-rescue.1"/' scripts/brand_config.gd
+            -e 's/version\/code=12/version\/code=14/' \
+            -e 's/version\/name="0.7.5"/version\/name="0.8.0-rescue.2"/' export_presets.cfg
+          sed -i 's/const VERSION := "0.7.5"/const VERSION := "0.8.0-rescue.2"/' scripts/brand_config.gd
+          sed -i "s/use_gradle_build=false/use_gradle_build=true/;s/internet=false/internet=true/" export_presets.cfg
+          python3 tools/rescue_android.py
 
       - name: Create temporary debug signing key
         run: |
@@ -221,7 +223,7 @@ jobs:
           apk=build/runefall-v0.7.5-debug.apk
           build_tools="$ANDROID_HOME/build-tools/35.0.1"
           "$build_tools/aapt" dump badging "$apk" > build/playtest-package.txt
-          grep -q "name='com.nefariousmedia.runefall.preview' versionCode='13' versionName='0.8.0-rescue.1'" build/playtest-package.txt
+          grep -q "name='com.nefariousmedia.runefall.preview' versionCode='14' versionName='0.8.0-rescue.2'" build/playtest-package.txt
 
       - name: Enable KVM for Android emulator
         run: |
@@ -247,7 +249,7 @@ jobs:
 
       - name: Name the standalone playtest APK
         if: inputs.rescue_preview
-        run: mv build/runefall-v0.7.5-debug.apk build/runefall-v0.8.0-rescue.1-preview.apk
+        run: mv build/runefall-v0.7.5-debug.apk build/runefall-v0.8.0-rescue.2-preview.apk
 
       - name: Make APK available to testers
         uses: actions/upload-artifact@v4
@@ -273,7 +275,7 @@ jobs:
           EXPECTED: ${{ inputs.signed_preview_sha256 }}
         run: |
           [[ "$ASSET_ID" =~ ^[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          gh release download v0.7.5 --pattern runefall-v0.7.5-preview.apk --output previous.apk
+          gh release download v0.8.0-rescue.1 --pattern runefall-v0.8.0-rescue.1-preview.apk --output previous.apk
           gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$ASSET_ID" > preview.apk
           echo "$EXPECTED  preview.apk" | sha256sum -c -
       - uses: actions/upload-artifact@v4
@@ -319,7 +321,7 @@ jobs:
             adb shell run-as com.nefariousmedia.runefall.preview touch files-upgrade-marker
             adb install --no-incremental -r preview.apk
             adb shell run-as com.nefariousmedia.runefall.preview ls files-upgrade-marker
-            adb shell dumpsys package com.nefariousmedia.runefall.preview | grep -F 'versionName=0.8.0-rescue.1'
+            adb shell dumpsys package com.nefariousmedia.runefall.preview | grep -F 'versionName=0.8.0-rescue.2'
             adb shell monkey -p com.nefariousmedia.runefall.preview 1
             sleep 5
             adb shell pidof com.nefariousmedia.runefall.preview

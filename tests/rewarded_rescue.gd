@@ -21,8 +21,13 @@ func check(ok: bool, reason: String) -> bool:
         quit(1)
     return ok
 
+class FakeAd extends RefCounted:
+    func requestRescue(_ticket:int):pass
+    func cancelRescue():pass
+
 func _initialize() -> void:
     var game := Game.new()
+    game.ad_activity=FakeAd.new()
     game.save.data["tutorial_done_v06"]=true
     game._start_level(0,1)
     game.rescue_preview_enabled=true
@@ -33,18 +38,22 @@ func _initialize() -> void:
     deadlock(game)
     var initial := game.board.duplicate()
     game._gesture_portrait_tablet(Vector2.ZERO,Vector2(450,765))
-    game._gesture_portrait_tablet(Vector2.ZERO,Vector2(450,885))
+    game._reward_result(-game.reward_ticket)
     if not check(game.state=="recovery" and not game.confirming_test_reward and game.board==initial,"Cancel changed board"):return
     game._touch_recovery(Vector2(360,790))
     game._back()
     if not check(not game.confirming_test_reward and game.state=="recovery","Back did not cancel"):return
     game._touch_recovery(Vector2(360,790))
     var reopened := Game.new()
+    reopened.ad_activity=FakeAd.new()
     reopened.rescue_preview_enabled=true
     reopened.save.load_all()
     if not check(reopened._resume_saved() and reopened.board==initial and not reopened.confirming_test_reward and not reopened.bonus_rescue_used,"Interrupted reward was credited"):return
     reopened._gesture_tablet(Vector2.ZERO,Vector2(800,470))
     reopened._gesture_tablet(Vector2.ZERO,Vector2(800,470))
+    if not check(not reopened.bonus_rescue_used,"Double tap granted rescue"):return
+    reopened._reward_result(reopened.reward_ticket)
+    reopened._reward_result(reopened.reward_ticket)
     if not check(reopened.bonus_rescue_used and reopened.state=="playing" and Rules.remaining(reopened.board)==24,"Completed reward failed"):return
     var after := reopened.board.duplicate()
     reopened._rescue_action()
@@ -91,7 +100,6 @@ func _initialize() -> void:
     var moved_power := game.powers.find(4)
     if not check(moved_power>=0 and game.board[moved_power]==3 and game.locks[moved_power]==1,"Rescue detached sealed power"):return
     game._rescue_action()
-    game._rescue_secondary_action()
     game._rescue_secondary_action()
     if not check(game.state=="playing" and not game.recovery_used and not game.bonus_rescue_used,"Retry did not start a fresh attempt"):return
     reopened.free()

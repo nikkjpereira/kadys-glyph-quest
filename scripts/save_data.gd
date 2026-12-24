@@ -26,6 +26,7 @@ func _init() -> void:
 func reset_defaults() -> void:
     data = {
         "schema": 4,
+        "power_tips": {},
         "mode": "quest",
         "arcade_best": 0,
         "tutorial_done_v04": false,
