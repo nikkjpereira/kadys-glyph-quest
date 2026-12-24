@@ -57,7 +57,7 @@ jobs:
           sudo apt-get install -y -qq xvfb >/dev/null
           timeout 110s xvfb-run -a -s "-screen 0 2200x2000x24" godot --path . --resolution 720x1440 --rendering-method gl_compatibility --script res://tools/capture_v075.gd 2>&1 | tee build/screenshots-v075.log
           grep -q "PASS: V0.7.5 UI CAPTURE" build/screenshots-v075.log
-          for name in home_phone home_tablet home_landscape world_map_phone map_landscape relic_found_phone relic_found_landscape collection_phone relic_detail_phone relic_detail_landscape settings_landscape reset_landscape arcade_portrait_tablet; do
+          for name in home_phone home_tablet home_landscape world_map_phone map_landscape relic_found_phone relic_found_tablet relic_found_landscape collection_phone relic_detail_phone relic_detail_tablet relic_detail_landscape game_landscape settings_landscape reset_landscape arcade_portrait_tablet; do
             test -s "build/visual/v075_$name.png"
           done
       - name: Upload screenshots

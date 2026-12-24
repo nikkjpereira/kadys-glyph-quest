@@ -13,6 +13,26 @@ func check(ok:bool,why:String)->void:
 func _run()->void:
     var game=Game.new()
     game.save.reset_progress()
+    # Background and header selection are independent of the gameplay world.
+    var menu_texture:=ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
+    var play_texture:=ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
+    game.scene_bg=menu_texture
+    for w in range(4):game.backgrounds.append(play_texture)
+    for w in range(4):
+        game.world_index=w
+        for screen in ["relic_reveal","relic_detail","menu"]:
+            game.state=screen
+            check(game._screen_background()==menu_texture,"relic and menu use only Lost Ages backdrop")
+        game.state="playing"
+        check(game._screen_background()==play_texture,"world gameplay keeps its background")
+    game.world_index=0
+    var bounds:=Rect2(85,20,550,250)
+    var logo:Rect2=game._logo_rect(bounds,game.LOGO_SOURCE.size)
+    check(bounds.encloses(logo) and logo.size.x>520 and is_equal_approx(logo.size.aspect(),game.LOGO_SOURCE.size.aspect()),"large proportional phone logo inside safe header")
+    # All gameplay/logo header boxes leave space for nearby navigation and HUD.
+    for box in [Rect2(90,4,540,166),Rect2(110,8,680,174),Rect2(825,3,640,190),Rect2(420,2,760,193)]:
+        var fitted:Rect2=game._logo_rect(box,game.LOGO_SOURCE.size)
+        check(box.grow(.01).encloses(fitted) and fitted.size.x>340,"proportionate responsive header")
     for w in range(4):
         for slot in range(4):
             var entry:=Catalog.entry(w,slot)

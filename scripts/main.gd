@@ -15,6 +15,10 @@ var CELL := 82.0
 var ORIGIN := Vector2(32, 429)
 const BASE_SIZE := Vector2(720, 1440)
 const LEVEL_COUNT := 12
+const GAMEPLAY_SCREENS := ["playing","paused","victory","failure","recovery","tutorial"]
+const RELIC_SCREENS := ["relic_reveal","relic_detail"]
+# Visible bounds of the approved 640x360 lockup, with a small transparent margin.
+const LOGO_SOURCE := Rect2(24,38,593,280)
 const WORLD_NAMES := ["RUNIC HALL", "TEMPLE OF THE SUN", "JADE GARDENS", "ARCANE ARCHIVE"]
 const WORLD_SHORT := ["NORSE", "EGYPT", "EAST ASIA", "ARCANE"]
 const ACHIEVEMENT_IDS := ["first_match","first_victory","perfect_clear","combo_master",
@@ -336,18 +340,22 @@ func _draw() -> void:
     else:
         CELL=82.0
         ORIGIN=Vector2(32,429)
-    var bg: Texture2D = scene_bg
-    if state in ["playing","paused","victory","failure","recovery","tutorial","relic_reveal"] and backgrounds.size()==4:
-        bg=backgrounds[world_index]
+    var bg:=_screen_background()
     if bg!=null:
-        _draw_cover_background(bg,get_viewport_rect().size)
+        _draw_cover_background(bg,v)
+    else:
+        draw_rect(Rect2(Vector2.ZERO,v),NAVY)
+    # Unlike the gameplay overlay, the journal is a standalone screen.
+    # Shade the entire viewport before scaling, including tablet letterbox edges.
+    if state in RELIC_SCREENS:
+        draw_rect(Rect2(Vector2.ZERO,v),Color(.02,.012,.065,.78))
     var extra_x:=90.0 if draw_layout_tablet_portrait and state not in ["playing","paused","victory","failure","recovery","tutorial"] else 0.0
     var shake:=Vector2.ZERO
-    if save.pref("screen_shake") and not save.pref("reduce_motion") and impact_flash>0.0:
+    if state in GAMEPLAY_SCREENS and save.pref("screen_shake") and not save.pref("reduce_motion") and impact_flash>0.0:
         shake=Vector2(sin(clock*63.0),cos(clock*79.0))*3.0*impact_flash
     draw_set_transform(_offset()+Vector2(extra_x,0)*_scale()+shake,0.0,_scale())
     if draw_layout_landscape:
-        _background()
+        if state not in RELIC_SCREENS:_background()
         match state:
             "playing","paused","victory","failure","recovery","tutorial":
                 _draw_tablet_game()
@@ -368,7 +376,7 @@ func _draw() -> void:
         _draw_portrait_tablet_game()
         if state!="playing":_draw_portrait_tablet_overlay()
     else:
-        _background()
+        if state not in RELIC_SCREENS:_background()
         match state:
             "menu":_draw_menu()
             "levels":_draw_levels()
@@ -449,14 +457,13 @@ func _tex(key: String, rect: Rect2, tint: Color = Color.WHITE) -> void:
     if tex != null:
         draw_texture_rect(tex, rect, false, tint)
 
+func _screen_background() -> Texture2D:
+    if state in GAMEPLAY_SCREENS and backgrounds.size()==4:
+        return backgrounds[world_index]
+    return scene_bg
+
 func _background() -> void:
-    var tex: Texture2D = scene_bg
-    if state in ["playing", "paused", "victory", "failure", "recovery", "tutorial", "relic_reveal"]:
-        tex = backgrounds[world_index]
-    # The full-screen cover background has already been drawn once in _draw.
-    # A second scaled copy caused the visible horizontal seams on tablets.
-    if tex == null:
-        draw_rect(Rect2(Vector2.ZERO,_logical_size()), NAVY)
+    # The full-screen cover (or fallback) was already drawn once in _draw.
     var restoration:=save.world_stage(world_index)
     var darkening:=maxf(.05,.32-float(restoration)*.065) if state in ["playing","paused","victory","failure","recovery","tutorial"] else .11
     draw_rect(Rect2(Vector2.ZERO,_logical_size()),Color(.03,.007,.05,darkening))
@@ -576,20 +583,24 @@ func _world_symbol(world: int) -> String:
 func _world_font(world: int) -> Font:
     return [glyph_fonts[0],glyph_fonts[1],glyph_fonts[2],glyph_fonts[0]][world]
 
+func _logo_rect(bounds:Rect2,source_size:Vector2)->Rect2:
+    var factor:=minf(bounds.size.x/source_size.x,bounds.size.y/source_size.y)
+    var size:=source_size*factor
+    return Rect2(bounds.get_center()-size*.5,size)
+
 func _draw_logo(x: float, y: float, w: float, h: float) -> void:
-    # Preserve the proportions of the approved Lost Ages artwork.
+    # Fit the visible lockup instead of its oversized transparent canvas.
+    # Keep the approved texture unchanged and preserve its proportions.
     var logo: Texture2D=art.get("render_logo")
     if logo==null:
         _fancy(Brand.TITLE_LINE_1,x+w/2,y+h*.55,32)
         return
-    var natural_size: Vector2=logo.get_size()
-    var scale_factor:=minf(w/natural_size.x,h/natural_size.y)
-    var size:=natural_size*scale_factor
-    var anchor:=Vector2(x+(w-size.x)*.5,y+(h-size.y)*.5)
-    draw_texture_rect(logo,Rect2(anchor,size),false)
+    var ratio:=logo.get_size()/Vector2(640,360)
+    var source:=Rect2(LOGO_SOURCE.position*ratio,LOGO_SOURCE.size*ratio)
+    draw_texture_rect_region(logo,_logo_rect(Rect2(x,y,w,h),source.size),source)
 
 func _draw_menu() -> void:
-    _draw_logo(64,93,592,178)
+    _draw_logo(85,20,550,250)
     _gear_icon(Rect2(629,81,69,69))
     _label(Brand.TAGLINE,360,299,22,CREAM,true)
     _panel(Rect2(52,333,616,313),Color("#2e1d4b"),true,.92)
@@ -755,7 +766,7 @@ func _goal_hud() -> Dictionary:
     return {"title":title,"amount":amount,"display_amount":clampi(amount,0,maxi(target,0)),"target":target,"ratio":BrandTheme.ratio(amount,target),"collect":collect_goal}
 
 func _draw_game() -> void:
-    _draw_logo(145, 1, 430, 163)
+    _draw_logo(90, 4, 540, 166)
     _draw_nav_icons()
     # Reference-style stat badges flank a single parchment level ribbon.
     _tex("medallion", Rect2(14, 176, 183, 88))
@@ -2274,7 +2285,6 @@ func _draw_relic_entry(world:int,slot:int,wide:bool,revealing:bool)->void:
     if entry.is_empty():return
     var cx:=800.0 if wide else 360.0
     var r:=Rect2(370,45,860,800) if wide else Rect2(45,184,630,1140)
-    draw_rect(Rect2(Vector2.ZERO,Vector2(1600,900) if wide else BASE_SIZE),Color(.02,.012,.065,.86))
     _panel(r,BrandTheme.SURFACE,true)
     var top:=r.position.y
     _label("RELIC DISCOVERED" if revealing else "RELIC JOURNAL",cx,top+63,25,GOLD,true)
@@ -2340,7 +2350,7 @@ func _draw_collection_item(slot:int,wide:bool)->void:
         _label("NEW",cx,rect.position.y+23,15,BrandTheme.MAGENTA,true)
 
 func _draw_portrait_tablet_game() -> void:
-    _draw_logo(180,14,540,161)
+    _draw_logo(110,8,680,174)
     _rect(Rect2(15,98,82,72),Color("#302046"),13,GOLD,3)
     _label("HOME",56,145,18,CREAM,true)
     _rect(Rect2(803,187,82,72),Color("#302046"),13,GOLD,3)
@@ -2443,7 +2453,7 @@ func _draw_tablet_game() -> void:
     _tex("mural_%d" % world_index,Rect2(ORIGIN,Vector2(CELL*8,CELL*8)),Color(1,1,1,.62))
     _draw_tiles()
     # Landscape HUD independent from board scale, with a usable right column.
-    _draw_logo(855,7,600,188)
+    _draw_logo(825,3,640,190)
     _rect(Rect2(705,121,88,69),Color("#352151"),12,GOLD,3)
     _label("HOME",749,165,19,CREAM,true)
     _rect(Rect2(1470,124,87,69),Color("#352151"),12,GOLD,3)
@@ -2482,7 +2492,7 @@ func _draw_tablet_game() -> void:
     _draw_fx()
 
 func _draw_tablet_menu() -> void:
-    _draw_logo(490,12,620,200)
+    _draw_logo(420,2,760,193)
     _gear_icon(Rect2(1475,24,82,82))
     _label(Brand.TAGLINE,800,223,23,CREAM,true)
     _fancy("CHOOSE YOUR WORLD",800,274,32)

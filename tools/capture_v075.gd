@@ -66,8 +66,18 @@ func _run()->void:
     for i in range(9):await process_frame
     await RenderingServer.frame_post_draw
     if not snap("arcade_portrait_tablet"):quit(1);return
-    game.state="menu"
     game.mode="quest"
+    game.save.record_victory(0,6,1234,2)
+    if not game._offer_relic_reward("home"):quit(1);return
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("relic_found_tablet"):quit(1);return
+    game._finish_relic_reward(true)
+    game._touch_collection(game._collection_item_rect(1).get_center(),false)
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("relic_detail_tablet"):quit(1);return
+    game.state="menu"
     root.size=Vector2i(1920,1200)
     root.content_scale_size=Vector2i(1920,1200)
     for i in range(14):await process_frame
@@ -77,13 +87,18 @@ func _run()->void:
     for i in range(10):await process_frame
     await RenderingServer.frame_post_draw
     if not snap("map_landscape"):quit(1);return
-    game.save.record_victory(0,6,1234,2)
-    game._offer_relic_reward("home")
+    game._start_level(0,7)
+    game.state="playing"
+    for i in range(9):await process_frame
+    await RenderingServer.frame_post_draw
+    if not snap("game_landscape"):quit(1);return
+    game.save.record_victory(0,9,1234,2)
+    if not game._offer_relic_reward("home"):quit(1);return
     for i in range(10):await process_frame
     await RenderingServer.frame_post_draw
     if not snap("relic_found_landscape"):quit(1);return
     game._finish_relic_reward(true)
-    game._touch_collection(game._collection_item_rect(1,true).get_center(),true)
+    game._touch_collection(game._collection_item_rect(2,true).get_center(),true)
     for i in range(9):await process_frame
     await RenderingServer.frame_post_draw
     if not snap("relic_detail_landscape"):quit(1);return
