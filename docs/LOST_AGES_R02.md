@@ -20,7 +20,18 @@ Base: develop at 7fea8d0c9038f4f82c62694e4558b546887571d9.
 
 Details stored in scripts/relic_catalog.gd. Sources open in the system browser only on player request; journal text works offline. The generic crystal emblem is deliberately a placeholder until artifact-specific illustrations are produced, rather than inaccurately depicting a real object using old fictional art. Each artifact still needs a final historical/cultural review and original illustration with museum reference and rights review before commercial release.
 
-## Verification
-- Local Godot 4.8 source-only test tests/ui_r02.gd passes; it bypasses _ready and exercises handlers, catalog, and persistent save APIs. This partial checkout does not include the original gameplay textures/audio and is not a full build.
-- Develop validation on draft PR: existing gameplay and reward regression tests, new UI test, actual 1200x1920 portrait tablet capture, landscape collection/journal/settings/reset captures.
-- Full device visual inspection, Android metadata/signature/upgrade verification, complete redesign of gameplay HUD and visual effects, original artifact art and historical/cultural review remain pending. No production release.
+## R02 final polish
+- Render the approved horizontal lockup from its visible source region instead of the transparent outer canvas. Fit larger, proportion-preserving header boxes on phone, portrait tablet and landscape; leave navigation and HUD positions unchanged.
+- Relic reveal and journal detail use the Lost Ages menu scene, never old world/gameplay backdrops. Apply the dimming uniformly before logical-layout scaling so tablet margins cannot expose an unrelated backdrop. Preserve the existing reward acknowledgment, source links and save flow.
+- Extend the UI regression to check background selection in all four worlds and proportional logo geometry. Capture relic reveal/detail in portrait tablet as well as phone/landscape, and capture landscape gameplay.
+- CI font fetching retries temporary failures and caches licensed fonts; the baseline uses the same cached fonts for upgrade tests.
+
+## Acceptance gates
+- Validate develop workflow: existing gameplay, fair Quest, reward, special gem and optional rescue tests; R02 UI regression; phone/tablet/landscape screenshots. Inspect the updated Home, gameplay and journal screens.
+- Build Android APK workflow on the R02 PR: debug export, v1/v2/v3 signatures, alignment and preserved package ID/version; old baseline save fixture restored by current source; install old and update to current using a single temporary debug key on Android 16, verify active quest, relics, effects, preferences and progression. The production preset and package identities remain unchanged.
+- Evidence and final acceptance are recorded on PR #1. A pass on the temporary debug pair is not proof of signing with the production or Preview release key.
+
+## Not in R02 acceptance / commercial release gates
+- Original artifact-specific art and final historical/cultural and image-rights review; the neutral emblem remains an intentional placeholder.
+- Remaining gameplay HUD/material/VFX redesign, monetization and new world content.
+- Physical device/store verification, production/Preview release signing, release-specific installed-app upgrade and distribution. No production release is created by R02.

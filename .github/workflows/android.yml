@@ -71,6 +71,11 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Cache open-license fonts
+        uses: actions/cache@v4
+        with:
+          path: assets/fonts
+          key: lost-ages-fonts-v1-${{ hashFiles('tools/prepare_assets.py') }}
       - name: Prepare fonts and launcher icons
         run: python3 tools/prepare_assets.py
 
@@ -219,6 +224,8 @@ jobs:
           export XDG_DATA_HOME="$RUNNER_TEMP/r02-save-fixture"
           mkdir -p "$XDG_DATA_HOME"
           prior="$RUNNER_TEMP/r02-prior"
+          mkdir -p "$prior/assets/fonts"
+          cp -a assets/fonts/. "$prior/assets/fonts/"
           (cd "$prior" && python3 tools/prepare_assets.py && godot --headless --editor --import)
           godot --headless --path "$prior" --script res://tests/preview_upgrade.gd -- seed
           test -s "$FIXTURE"

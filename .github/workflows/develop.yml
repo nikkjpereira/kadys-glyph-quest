@@ -20,6 +20,11 @@ jobs:
         with:
           version: 4.7.2
           use-dotnet: false
+      - name: Cache open-license fonts
+        uses: actions/cache@v4
+        with:
+          path: assets/fonts
+          key: lost-ages-fonts-v1-${{ hashFiles('tools/prepare_assets.py') }}
       - name: Prepare asset fonts
         run: python3 tools/prepare_assets.py
       - name: Import and script validation
