@@ -56,6 +56,13 @@ jobs:
           timeout 50s godot --headless --path . --script res://tests/ui_r02.gd 2>&1 | tee build/ui-r02.log
           grep -q "PASS: R02 UI FOUNDATION" build/ui-r02.log
           if grep -E "SCRIPT ERROR|R02 FAIL" build/ui-r02.log; then exit 1; fi
+      - name: R03 relic artwork, location and booster regression
+        run: |
+          set -o pipefail
+          timeout 50s godot --headless --path . --script res://tests/ui_r03.gd 2>&1 | tee build/ui-r03.log
+          grep -q "PASS: R03 EXPEDITIONS" build/ui-r03.log
+          if grep -E "SCRIPT ERROR|R03 FAIL" build/ui-r03.log; then exit 1; fi
+
       - name: Screenshot phone and tablet
         run: |
           sudo apt-get update -qq
