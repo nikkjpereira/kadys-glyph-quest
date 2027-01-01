@@ -5,6 +5,7 @@ extends Node2D
 const SaveData = preload("res://scripts/save_data.gd")
 const Brand = preload("res://scripts/brand_config.gd")
 const BrandTheme = preload("res://scripts/lost_ages_theme.gd")
+const LocationCredits = preload("res://scripts/location_credits.gd")
 const LocationCatalog = preload("res://scripts/location_catalog.gd")
 const RelicCatalog = preload("res://scripts/relic_catalog.gd")
 const QuestRules = preload("res://scripts/quest_rules.gd")
@@ -87,6 +88,7 @@ var rewind_cells: Array[int] = []
 var rewind_previous: Array[int] = []
 var relic_textures: Dictionary = {}
 var location_textures: Dictionary = {}
+var image_credit_index:=0
 var impact_flash := 0.0
 var swap_ghosts: Array[Dictionary] = []
 var swap_age := 1.0
@@ -390,6 +392,7 @@ func _draw() -> void:
             "relic_detail":_draw_relic_detail(true)
             "relic_reveal":_draw_relic_reveal(true)
             "settings","settings_fx":_draw_tablet_settings()
+            "image_credits":_draw_image_credits(true)
             "progress":_draw_tablet_progress()
             "achievements":_draw_achievements(true)
             "reset_confirm":
@@ -406,6 +409,7 @@ func _draw() -> void:
             "levels":_draw_levels()
             "settings":_draw_settings()
             "settings_fx":_draw_effects_settings()
+            "image_credits":_draw_image_credits(false)
             "progress":_draw_progress()
             "achievements":_draw_achievements(false)
             "collection":_draw_collection()
@@ -777,6 +781,7 @@ func _draw_settings() -> void:
     _button(Rect2(79,1172,559,68),"RESET SAVED PROGRESS",false,22)
     _label("Progress and settings are saved automatically.",360,1282,18,CREAM,true)
     _label("Ads and purchases are disabled in this test version.",360,1307,17,MUTED,true)
+    _button(Rect2(79,1332,559,66),"ENVIRONMENT IMAGE CREDITS",false,21)
 
 func _goal_hud() -> Dictionary:
     var collect_goal:=mode=="arcade" and objective_type=="collect"
@@ -827,6 +832,7 @@ func _draw_game() -> void:
 func _draw_board_scene() -> void:
     var path:=LocationCatalog.image_path(world_index,level)
     if not location_textures.has(path):
+        location_textures.clear() # Keep only current stage texture live on mobile.
         location_textures[path]=load(path) if ResourceLoader.exists(path) else null
     var tex:=location_textures[path] as Texture2D
     if tex==null:tex=art.get("mural_%d" % world_index) as Texture2D
@@ -1199,6 +1205,7 @@ func _gesture(start: Vector2, finish: Vector2) -> void:
         "levels": _touch_levels(p)
         "settings": _touch_settings(p)
         "settings_fx":_touch_effects_settings(p)
+        "image_credits":_touch_image_credits(p,false)
         "progress":
             if _inside(p,48,225,154,64):
                 state="menu"
@@ -1256,7 +1263,7 @@ func _back() -> void:
             state="progress"
         "settings":
             state=settings_return
-        "settings_fx":
+        "settings_fx","image_credits":
             state="settings"
         "reset_confirm":
             state="settings"
@@ -1353,6 +1360,9 @@ func _touch_settings(p: Vector2) -> void:
         state="settings_fx"
     elif _inside(p,79,1172,559,68):
         state="reset_confirm"
+    elif _inside(p,79,1332,559,66):
+        image_credit_index=0
+        state="image_credits"
 
 func _touch_pause(p: Vector2) -> void:
     if _inside(p,116,635,488,78):
@@ -2690,6 +2700,7 @@ func _draw_tablet_progress() -> void:
 func _draw_tablet_settings() -> void:
     _fancy("SETTINGS",800,85,49)
     _button(Rect2(50,26,205,75),"BACK")
+    _button(Rect2(1195,26,320,75),"IMAGE CREDITS",false,21)
     var keys:=["music","sfx","haptics","reduce_motion","color_assist","auto_hints","large_text",
     "ambient_motion","gem_shimmer","reactive_light","screen_shake","low_effects"]
     var labels:=["MUSIC","SOUND EFFECTS","VIBRATION","REDUCE MOTION","HIGH CONTRAST","AUTO HINTS","LARGE TEXT",
@@ -2818,8 +2829,13 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
                 save.mark_achievements_seen()
         "achievements":
             if _inside(p,50,30,200,75):state="progress"
+        "image_credits":
+            _touch_image_credits(p,true)
         "settings","settings_fx":
-            if _inside(p,50,26,205,75):
+            if _inside(p,1195,26,320,75):
+                image_credit_index=0
+                state="image_credits"
+            elif _inside(p,50,26,205,75):
                 state="settings" if state=="settings_fx" else settings_return
             else:
                 for i in range(2):
@@ -2886,3 +2902,53 @@ func _touch_effects_settings(p:Vector2) -> void:
     for i in range(keys.size()):
         if _inside(p,75,326+i*135,565,101):
             save.toggle_pref(keys[i]);return
+
+
+func _image_credit_rect(i:int,wide:bool)->Rect2:
+    if wide:
+        match i:
+            0:return Rect2(50,26,205,75)
+            1:return Rect2(180,744,260,68)
+            2:return Rect2(1160,744,260,68)
+            3:return Rect2(470,744,310,68)
+            _:return Rect2(820,744,310,68)
+    match i:
+        0:return Rect2(48,225,154,64)
+        1:return Rect2(65,1190,275,62)
+        2:return Rect2(380,1190,275,62)
+        3:return Rect2(65,1270,275,62)
+        _:return Rect2(380,1270,275,62)
+
+func _draw_image_credits(wide:bool)->void:
+    var row:Dictionary=LocationCredits.RECORDS[image_credit_index]
+    var cx:=800.0 if wide else 360.0
+    if wide:
+        _fancy("ENVIRONMENT IMAGE CREDITS",800,84,42)
+    else:
+        _title("IMAGE CREDITS","Environment artwork sources")
+    _button(_image_credit_rect(0,wide),"BACK")
+    var panel:=Rect2(150,130,1300,580) if wide else Rect2(42,320,636,830)
+    _panel(panel,BrandTheme.SURFACE,false)
+    var top:=panel.position.y
+    _fit_label("%s — %s" % [WORLD_SHORT[int(row.world)],str(row.name)],cx,top+48,32,panel.size.x-60)
+    _fit_label("%d / %d • %s" % [image_credit_index+1,LocationCredits.RECORDS.size(),row.license],cx,top+82,21,panel.size.x-60,GOLD)
+    _wrapped_history(row.title,Rect2(panel.position.x+35,top+103,panel.size.x-70,100),19)
+    _wrapped_history("Creator: "+row.artist,Rect2(panel.position.x+35,top+185,panel.size.x-70,100),21)
+    if row.license=="BSD 3-Clause":
+        _wrapped_history(LocationCredits.BSD_NOTICE,Rect2(panel.position.x+35,top+240,panel.size.x-70,panel.size.y-245),15 if wide else 17)
+    else:
+        _wrapped_history("Source: Wikimedia Commons. Cropped and resized to WebP. "+("Fictional location visual reference; not a historical claim." if int(row.world)==3 else "Modern photograph of a site, object, or reconstruction; not an exact ancient reconstruction."),Rect2(panel.position.x+35,top+255,panel.size.x-70,180),22)
+        if str(row.license).begins_with("CC BY-SA"):
+            _wrapped_history("The adapted image retains its original ShareAlike license.",Rect2(panel.position.x+35,top+410,panel.size.x-70,100),19)
+    _button(_image_credit_rect(1,wide),"PREVIOUS",false,19)
+    _button(_image_credit_rect(2,wide),"NEXT",true,19)
+    _button(_image_credit_rect(3,wide),"SOURCE",false,19)
+    _button(_image_credit_rect(4,wide),"LICENSE",false,19)
+
+func _touch_image_credits(p:Vector2,wide:bool)->void:
+    var row:Dictionary=LocationCredits.RECORDS[image_credit_index]
+    if _image_credit_rect(0,wide).has_point(p):state="settings"
+    elif _image_credit_rect(1,wide).has_point(p):image_credit_index=posmod(image_credit_index-1,LocationCredits.RECORDS.size())
+    elif _image_credit_rect(2,wide).has_point(p):image_credit_index=posmod(image_credit_index+1,LocationCredits.RECORDS.size())
+    elif _image_credit_rect(3,wide).has_point(p):OS.shell_open(row.source)
+    elif _image_credit_rect(4,wide).has_point(p):OS.shell_open(row.license_url)

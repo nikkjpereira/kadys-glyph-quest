@@ -23,6 +23,226 @@
     "thumbnail_sha256": "2fd8a7cb3877019bc8c37074e760a951de33acf36c9839c8a2dbcbaa2710efe7"
   },
   {
+    "world": 0,
+    "level": 2,
+    "name": "Hedeby",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Wikingerhaeuser_Haithabu.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/0_02.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "37cdcd7fc75b63eb44685a11b19e3d3a0b6db974ea874167ead47b0c8519b231",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_02.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "937683ca1742f13749a020cc10c69009a467ab822b89e8046f1ddb89cfa052bc"
+  },
+  {
+    "world": 0,
+    "level": 3,
+    "name": "Skåne",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Ales_Stenar_from_pole_camera.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/0_03.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "5e528be9ad69f8799b4765baddc20a20bbd680e6aea5defc8dd8227079f88b19",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_03.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "ac468caea871bcf99e713265c7bfaa373d7e9676111b06a8ffd805d4e2038053"
+  },
+  {
+    "world": 0,
+    "level": 4,
+    "name": "Jelling",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Runesten_i_Jelling.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/0_04.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "df1914c7dbab69b747afb0cd1b00735918b344a8b68d6366f12efcada3c92275",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_04.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "f63fbafc85200621d408eae59470a976b21b81b92ebd08370981e5c33aace7d1"
+  },
+  {
+    "world": 0,
+    "level": 5,
+    "name": "Ribe",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:RibeVue.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/0_05.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "2cc9ca5835a82ed476061ca36ad4bb10ba42e27b54bf268da5224ce80061e90a",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_05.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "f4fbff8978de73fd5432384e0d804f2562ac3e70bda442a2d4ccd243dd4bb9ea"
+  },
+  {
+    "world": 0,
+    "level": 6,
+    "name": "Uppsala",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Royal_Mounds_of_Gamla_Uppsala_in_Sweden_(2024-07-21).jpg",
+    "license": "CC BY 4.0",
+    "game_asset": "assets/lost_ages/locations/0_06.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "23677e9ee32a7bcdb3bbfede86fb66d720db5bac12b2e7c5a67798a07f841328",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_06.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "ab0e108f3759205f176577b7269e2a49d48a74a91cd5ed76de22431e50a0a9fb"
+  },
+  {
+    "world": 0,
+    "level": 7,
+    "name": "Kaupang",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Kaupang,_Vestfold_view_22jun2005.jpg",
+    "license": "BSD 3-Clause",
+    "game_asset": "assets/lost_ages/locations/0_07.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "c9b7688f277706440ac87b4445677c99198d3cda5afcd9b101b7010c33123709",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_07.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "2d22d5d4e69ef16d6bb8144ff7e69584d0764812ed43e4198559487fe816b69e"
+  },
+  {
+    "world": 0,
+    "level": 8,
+    "name": "Oseberg",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Osebergskipet_2016.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/0_08.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "f31e85d01a0d57676af96a5f99d01cb67ff13a1ee8a39d775874c12950b3748e",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_08.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "a09f01e884a57e760e4a02b3f761ddc5168cd60418ece72f63315b8508e26cf2"
+  },
+  {
+    "world": 0,
+    "level": 9,
+    "name": "Gotland",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Rauks_(3881539849).jpg",
+    "license": "CC BY-SA 2.0",
+    "game_asset": "assets/lost_ages/locations/0_09.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "cafee2750ade165d9e5cedb760a0f0bf5cb6200607297c84c269bafb255804fb",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_09.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "6971ebafbb5ef559e5602b7ce459b43810ed31eac579e727c8d16c20f1b36135"
+  },
+  {
+    "world": 0,
+    "level": 10,
+    "name": "Trelleborg",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Trelleborg_airphoto.JPG",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/0_10.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "dfcd103ee4473b727978835f86230e06e86e1e8696ba54d4bc3f77d68c74e927",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_10.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "01fdee27448da7e3ef1990c04ca25449393cbc1f88cf8d3f50ad674491cf79c7"
+  },
+  {
+    "world": 0,
+    "level": 11,
+    "name": "Roskilde",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Viking_Ship_Museum_from_Roskilde_Fjord.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/0_11.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "aa887a7eca52d87589d7a003be2a03c2e6dbd3107edcdfd5a32fd88626a8669a",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_11.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "e736bd3e90b8cdaad507c050530c622b9ad7d84a97faa998751867e43cb130df"
+  },
+  {
+    "world": 0,
+    "level": 12,
+    "name": "Borg",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Lofotr_01.jpg",
+    "license": "CC BY 2.0",
+    "game_asset": "assets/lost_ages/locations/0_12.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "9e7b0929a51a2bfec97138630a8d7eb9cf681f1f29adf10bf79f4559d6dd423c",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_12.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "bd7fd9bf3fed444fc896fdeaa07348332909befc44727977a48756c7d6b3746e"
+  },
+  {
     "world": 1,
     "level": 1,
     "name": "Giza",
@@ -44,6 +264,226 @@
       320
     ],
     "thumbnail_sha256": "480471baf77826d8f4c1d977c03a03b70b7326962d3dfc27d26ef9389d0d0aea"
+  },
+  {
+    "world": 1,
+    "level": 2,
+    "name": "Saqqara",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Sakkara_01.jpg",
+    "license": "CC BY 3.0",
+    "game_asset": "assets/lost_ages/locations/1_02.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "2b8a234307ecf3f6ca7ab237ab6b78ea2769d3601dcc29fb65a50f6f3c470192",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_02.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "418d173d545060b652bb2af0d5b857f33921c83ab114d4a51dd604bf8f0af94e"
+  },
+  {
+    "world": 1,
+    "level": 3,
+    "name": "Memphis",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Memphis200401.JPG",
+    "license": "Public domain",
+    "game_asset": "assets/lost_ages/locations/1_03.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "b9bfd337f04dddec84cdde74f9d70e6c3fbec5a8aff8f28862498475849c8beb",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_03.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "bff7da48ae2584f6632d078493edff79f0acf43997fb521da9a7d958f703adf3"
+  },
+  {
+    "world": 1,
+    "level": 4,
+    "name": "Dahshur",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Bent_Pyramid_%E6%9B%B2%E6%8A%98%E9%87%91%E5%AD%97%E5%A1%94_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "game_asset": "assets/lost_ages/locations/1_04.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "7086c6e819f6513218772694bfbeb3520cc4d45fad8b820fc3c5cc702e7c5335",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_04.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "9a3665e2d95bd791f04af9409f89223f1d07f580745fa152cb2cee89488f6d65"
+  },
+  {
+    "world": 1,
+    "level": 5,
+    "name": "Abydos",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Abydos_Tempel_Sethos_I._17.JPG",
+    "license": "CC BY 3.0",
+    "game_asset": "assets/lost_ages/locations/1_05.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "ad5b2a93b1c20db7172f06524f76e8d5e2518651e7dc554906c862e385a3b6fe",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_05.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "eb8a65a77a59b886ef029ea13e3870de657f5d3f0f869884e32c4a58709ea4f2"
+  },
+  {
+    "world": 1,
+    "level": 6,
+    "name": "Dendera",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Dendera_Temple.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/1_06.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "f36c271e7e451626416b2bea064116b62891c7fee1d731ee40408a2a509bb4a3",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_06.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "1f3d4e7da32be880828d439db01f5395fdb7fae7be9c00a0f4dfa8c62f02697a"
+  },
+  {
+    "world": 1,
+    "level": 7,
+    "name": "Karnak",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Luxor_Karnak-Tempel_2016-03-21_Gro%C3%9Fe_S%C3%A4ulenhalle_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/1_07.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "577f9630b5603a2119b95be04638e4e7eee0346211f218b74262a1a04a28eaca",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_07.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "00d1a474b1630817758818a7644684759ca63168b6eb535795d5c0120a15f7be"
+  },
+  {
+    "world": 1,
+    "level": 8,
+    "name": "Luxor",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Luxor_Temple_at_night,_Luxor,_Egypt.jpg",
+    "license": "CC BY 4.0",
+    "game_asset": "assets/lost_ages/locations/1_08.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "8ce44a5e0a1fa684882daeea3e20149a0313b4ba4e833aa4e6485a44b1b5ac19",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_08.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "11f56307f0cd3e3ff72a196f511c38326c9ce59cfbb37ce74e2039cfc70f85f9"
+  },
+  {
+    "world": 1,
+    "level": 9,
+    "name": "Valley of Kings",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Luxor,_West_Bank,_Valley_of_Kings,_overview,_Egypt,_Oct_2004.jpg",
+    "license": "CC BY-SA 2.5",
+    "game_asset": "assets/lost_ages/locations/1_09.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "5dfa11437160c7d48d214a4d23145abd2389807aff83b2851caf0eedf9c49eb8",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_09.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "f911396047d92e83b24780c7fa2525f6b4e5452fbb1dcc12137452438b35c272"
+  },
+  {
+    "world": 1,
+    "level": 10,
+    "name": "Edfu",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Temple_Edfou_Egypte.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/1_10.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "d2945e2852bf324747b420b9d375e1a42cf7905a0df874dd6bda39b2f8188067",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_10.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "c9dc0355c1b304c821ad92615e5653b59a15f10bb03898caa0fff911e143b73c"
+  },
+  {
+    "world": 1,
+    "level": 11,
+    "name": "Philae",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:1977_bis_1980_wurde_die_Tempel_auf_der_Insel_Philae_auf_die_h%C3%B6her_gelegene_Insel_Agilka_versetzt._01.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/1_11.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "b7d15b26e421e3ecd4e312b38069c86d519017b49a7b2ea51f29fe9761a95d60",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_11.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "ab73adf6b1b89b47937a2e7ff696e639c5fd65a7593e3a9ec71b9229afd45b8d"
+  },
+  {
+    "world": 1,
+    "level": 12,
+    "name": "Abu Simbel",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Abu_Simbel_Temple_May_30_2007.jpg",
+    "license": "Public domain",
+    "game_asset": "assets/lost_ages/locations/1_12.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "05da334e86d77e97d9ef355466428ce8e68fb1b04b334e946be0e2fc04ba611d",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_12.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "30d66bd68e1a0b68007529facd68f0e2f15ce5f16560e1acb63337aec7c461f9"
   },
   {
     "world": 2,
@@ -69,6 +509,226 @@
     "thumbnail_sha256": "869018e57847b5629371a01b3e0a231e5be0939d0682a14b77d8286fa9886f91"
   },
   {
+    "world": 2,
+    "level": 2,
+    "name": "Anyang",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Yinxu_-_%E6%AE%B7%E5%A2%9F_(5066622415).jpg",
+    "license": "CC BY-SA 2.0",
+    "game_asset": "assets/lost_ages/locations/2_02.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "1689235ffced89196f7cd13e0eedd8f5dcea66ae8cdb0f43d85505a3891b97af",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_02.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "fc5e50857fc95581c6b50ed2d73c386a25d67ce3f079f06aa94af4b5cee806ef"
+  },
+  {
+    "world": 2,
+    "level": 3,
+    "name": "Xi’an",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:51714-Terracota-Army.jpg",
+    "license": "CC BY 2.0",
+    "game_asset": "assets/lost_ages/locations/2_03.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "71697bb111fae2e7a2b8082ddb53de7f37e59ae4bbb99d632a6b12b06b12adaf",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_03.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "054c2d5c5b8e99ff4082fd654298d99e30b058bd0ee3099653de80f36e2c3d6e"
+  },
+  {
+    "world": 2,
+    "level": 4,
+    "name": "Luoyang",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:27427-Luoyang_(49067744628).jpg",
+    "license": "CC BY 2.0",
+    "game_asset": "assets/lost_ages/locations/2_04.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "b2f0d7d79abb0e7f9a2e94df480936672bf9ef7b267d88f20109249523f01d30",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_04.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "a58a0daed1d213accc52159f77cfff67e11a09ac484c72432af0c9f6a24b2395"
+  },
+  {
+    "world": 2,
+    "level": 5,
+    "name": "Dunhuang",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Jiucenglou_of_Mogao_Caves.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/2_05.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "ee00f9a17494fd7363a6aef7bc5311ab6bd8bc337b3bfeca44308a59dbd6ebf3",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_05.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "eb177a26764e179096236be6b31b2183cfca8b98c8b52d21b4b787458086426f"
+  },
+  {
+    "world": 2,
+    "level": 6,
+    "name": "Nanjing",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Zhonghua-gate-of-Nanjing.JPG",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/2_06.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "c7e477c86a284a5a2c4e422b920a6ffbd3c697a6012a8c51dbd0a72edeb15f32",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_06.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "8c764b53df8e7b444ec64091382c1663f1d91300429206cd0ac5b5c7bd98d31a"
+  },
+  {
+    "world": 2,
+    "level": 7,
+    "name": "Nara",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:T%C5%8Ddai-ji_Kon-d%C5%8D.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/2_07.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "332850b676a98c28798c3208a1d4f50a54d4d0caa3741e17cfb5cf1872105fa2",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_07.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "de74ad17138ef617090191a58b4c2b4fa364cc8773c747161fc8b86a7b65a503"
+  },
+  {
+    "world": 2,
+    "level": 8,
+    "name": "Kyoto",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Golden_Pavilion_Kinkaku-ji_water_mirror_2024.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/2_08.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "55fd1ab3813977ed52e127e802b5ca18811451667eb6ce29f48b3f42ca7a12ed",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_08.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "3cbdb53e7c75ab947fc2ed11c0720710184aae4ae9f63ff0db6e2c9d9ff4c77c"
+  },
+  {
+    "world": 2,
+    "level": 9,
+    "name": "Gyeongju",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Gyeongju_-_King_Tomb_Park_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/2_09.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "e8d40c24cc8bf9313cafa43ca8ea57ad8929c88949b4ee836f081109d1da6f7c",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_09.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "35414a78ec507cecbfb4e6e4db8cf5f000a9a1957c554b82a6f02194763897d2"
+  },
+  {
+    "world": 2,
+    "level": 10,
+    "name": "Buyeo",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:%EC%98%A4%EC%B8%B5%EC%84%9D%ED%83%91%EA%B3%BC_%EC%A0%95%EB%A6%BC%EC%82%AC%EC%A7%80_%EC%A0%84%EA%B2%BD2.jpg",
+    "license": "KOGL Type 1",
+    "game_asset": "assets/lost_ages/locations/2_10.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "ecaa4ff45a3cde1626e2fe75f23f9cbc2709ce785618c0b6b14dda3fb0eddec5",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_10.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "0e071d990e4b21ede10315602dda9c53948f0a5fe6bb709668a8734cca52800b"
+  },
+  {
+    "world": 2,
+    "level": 11,
+    "name": "Kaesong",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Nam_Gate_in_Kaesong_(5063812320).jpg",
+    "license": "CC BY 2.0",
+    "game_asset": "assets/lost_ages/locations/2_11.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "c31bdcaab0e7567800efa98916b61c47eb3437167f66698760913f0b7e3519a6",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_11.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "efdde236eda62e83d2f76374767cc623d5f535a198d196293851b5e6ad10a6af"
+  },
+  {
+    "world": 2,
+    "level": 12,
+    "name": "Hōryū-ji",
+    "kind": "stock photograph; historical site, archaeological object or reconstruction in setting",
+    "source": "https://commons.wikimedia.org/wiki/File:Horyu-ji11s3200.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/2_12.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "daf6281fbbdbadb3e8b29726cc9019a44f58034366796833caeca503ab4a542a",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_12.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "e6e5043c3d7fcb371823305431a117c54e49651bd15992f107ad03d8cd6132e2"
+  },
+  {
     "world": 3,
     "level": 1,
     "name": "Astral Gate",
@@ -90,5 +750,225 @@
       320
     ],
     "thumbnail_sha256": "4ffb245e73a4ceb30394ed16ef31b3a5b057fee058e2c2c5a5591c11280be83c"
+  },
+  {
+    "world": 3,
+    "level": 2,
+    "name": "Moon Vault",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:%27Cathedral%27_in_Waitomo_Cave.jpg",
+    "license": "Public domain",
+    "game_asset": "assets/lost_ages/locations/3_02.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "d53a9074f29649f8df2c02cd30e67668acf80f0ef95366e38ea8257079501c80",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_02.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "5744faa0b4fb6abbc9dc11d8e44031e26e50bd5936acda55c17444b147152953"
+  },
+  {
+    "world": 3,
+    "level": 3,
+    "name": "Lost Archive",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Austria_-_Admont_Abbey_Library_-_1307.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/3_03.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "e6be2f922d5c77a0817f0ca6f10f39fde6a806b3c2678dc170c17c0e631afa79",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_03.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "a501ebf4d26333dd5b0f1c054f66e1ba18eaee7b027b9bd2d059fd616c4198d3"
+  },
+  {
+    "world": 3,
+    "level": 4,
+    "name": "Star Chamber",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg",
+    "license": "Public domain",
+    "game_asset": "assets/lost_ages/locations/3_04.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "c9e23acd23696d6a2128ff7527a5675aeeb35b21cffcf2b37c4e757f1d156d36",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_04.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "99748e36a7de24310a3310aa3be68289dd872a211ee290098dbe2be8b9b94520"
+  },
+  {
+    "world": 3,
+    "level": 5,
+    "name": "Echo Sanctum",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Cisterna_Bas%C3%ADlica,_Estambul,_Turqu%C3%ADa,_2024-09-28,_DD_58-60_HDR.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/3_05.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "7da917574c9e942b7e5b4cf3b073583b5fa542cfacd1dc0fbcb606449ba8095f",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_05.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "cfa90b949909e815d758c2c7a164ce912dfb34311ebd6d5fa9eb8cee0f6390fe"
+  },
+  {
+    "world": 3,
+    "level": 6,
+    "name": "Mirror Hall",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Chateau_Versailles_Galerie_des_Glaces.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/3_06.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "ace865f2b1abb2a5633d621c3ba1f57c8ae394fab49eb3a4b2ab46de7a170127",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_06.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "1500ecd8358151d9dbf9b6305216fbaf96065932fed9d5c1922ba4f4c67ac21f"
+  },
+  {
+    "world": 3,
+    "level": 7,
+    "name": "Celestial Well",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Steps_of_Chand_Baori_step-well.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/3_07.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "3af463504adfdc598f41035c4c5faf533819634b1d200116bb09fabb128cf15a",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_07.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "cce6995a92cdd640fa61e8016574117336ca43c5065258f587a4b2982aafbf7d"
+  },
+  {
+    "world": 3,
+    "level": 8,
+    "name": "Obsidian Gate",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Fingal%27s_Cave_Interior.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/3_08.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "7ce90b1d2419b7cdc85e250d419fa603baadf7a1edaa7e768583594a388d5a06",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_08.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "9dca5bddc66ad3da42bc7129ec6bfbf0f9a7275fb33dfd9c6409994b5c2a97ff"
+  },
+  {
+    "world": 3,
+    "level": 9,
+    "name": "Oracle Vault",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:017_Cave_16,_Colonnaned_Hall_(34141160892).jpg",
+    "license": "CC BY 2.0",
+    "game_asset": "assets/lost_ages/locations/3_09.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "ca7f2d8bdb51dc93afaf4d758ad0c03a5f5bf152fcf4c17af6db7193e8216699",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_09.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "151302cc928c45f713fd57634441d94af0b47dfe0bfcb6e4c16e67b5b7cd800f"
+  },
+  {
+    "world": 3,
+    "level": 10,
+    "name": "Aether Library",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Strahov_Theological_Hall,_Prague_-_7565.jpg",
+    "license": "CC BY-SA 3.0",
+    "game_asset": "assets/lost_ages/locations/3_10.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "978e4be16706b25eca10dbe2701c7633ea816810cd7890d86b1faf030607f0f1",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_10.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "53828cae08494bf0beec1e8ea407fdfe3569fde34174880533cc99aa0cf2c221"
+  },
+  {
+    "world": 3,
+    "level": 11,
+    "name": "Time Observatory",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Jantar_Mantar_in_Jaipur_giant_sundial.jpg",
+    "license": "CC BY 2.5",
+    "game_asset": "assets/lost_ages/locations/3_11.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "780a0d2b394d181a80877dfdb7065a94d5772ecf8a54459f892a39d9438fb253",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_11.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "3ef84998760f17c33888f916d78cf2faefe86b4e9934541b1cd904c0b46962b5"
+  },
+  {
+    "world": 3,
+    "level": 12,
+    "name": "Eternal Archive",
+    "kind": "stock photograph; fictional visual reference",
+    "source": "https://commons.wikimedia.org/wiki/File:Long_Room_Interior,_Trinity_College_Dublin,_Ireland_-_Diliff.jpg",
+    "license": "CC BY-SA 4.0",
+    "game_asset": "assets/lost_ages/locations/3_12.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "7da94175cc210443e079f38a2d272e7ad7e68baf9bdae5bc5bdfa5dd764c2e4e",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_12.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "84bc507e1b869160b23a3313180a4c3577cedb41734a1fdf042a95a22b1dae8f"
   }
 ]
