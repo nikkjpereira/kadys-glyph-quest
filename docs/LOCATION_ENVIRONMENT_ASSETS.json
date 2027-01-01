@@ -1,0 +1,94 @@
+[
+  {
+    "world": 0,
+    "level": 1,
+    "name": "Birka",
+    "kind": "original generated game artwork; artistic interpretation",
+    "master_pixels": [
+      1254,
+      1254
+    ],
+    "master_sha256": "03e5b8c40cca9f6934132cebec00a1f416ddf94ed709c1b28232ce4b680a8c9b",
+    "game_asset": "assets/lost_ages/locations/0_01.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "7e9c977e63997650b782f444f69d10310ed1e8e773cec6174a219229315dc4d5",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/0_01.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "2fd8a7cb3877019bc8c37074e760a951de33acf36c9839c8a2dbcbaa2710efe7"
+  },
+  {
+    "world": 1,
+    "level": 1,
+    "name": "Giza",
+    "kind": "original generated game artwork; artistic interpretation",
+    "master_pixels": [
+      1254,
+      1254
+    ],
+    "master_sha256": "7b3a910a918f2a2438f6c1eac18361a94e4c754545d5ddbdd46a43858cc7e688",
+    "game_asset": "assets/lost_ages/locations/1_01.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "8e23d9e72dccce1b1f2d30c9a7b2f053e79bb1434d76031949f34d2731be7bc5",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/1_01.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "480471baf77826d8f4c1d977c03a03b70b7326962d3dfc27d26ef9389d0d0aea"
+  },
+  {
+    "world": 2,
+    "level": 1,
+    "name": "Liangzhu",
+    "kind": "original generated game artwork; artistic interpretation",
+    "master_pixels": [
+      1254,
+      1254
+    ],
+    "master_sha256": "bdad88aef6bbc290726adeded7161769d2798b3774cf12668f807cf5fc1c9078",
+    "game_asset": "assets/lost_ages/locations/2_01.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "409f680550cb5b57a8a11822f023454b829b5b62c8b6aa5fa0f3cb5af4b918bd",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/2_01.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "869018e57847b5629371a01b3e0a231e5be0939d0682a14b77d8286fa9886f91"
+  },
+  {
+    "world": 3,
+    "level": 1,
+    "name": "Astral Gate",
+    "kind": "original generated fictional game artwork",
+    "master_pixels": [
+      1254,
+      1254
+    ],
+    "master_sha256": "08817b19b106739f6b808ef9b41179417f55e3c38b234b03b227f4424c5815b8",
+    "game_asset": "assets/lost_ages/locations/3_01.webp",
+    "game_pixels": [
+      1024,
+      1024
+    ],
+    "game_sha256": "d94cf56d5ec586501eee6678d156ce3343f8ab6556134d55dc1f930679c076d7",
+    "thumbnail": "assets/lost_ages/locations/thumbnails/3_01.webp",
+    "thumbnail_pixels": [
+      320,
+      320
+    ],
+    "thumbnail_sha256": "4ffb245e73a4ceb30394ed16ef31b3a5b057fee058e2c2c5a5591c11280be83c"
+  }
+]

@@ -29,6 +29,18 @@ func _run()->void:
                 check(ResourceLoader.exists(entry.image_path),"offline relic image "+entry.id)
                 if ResourceLoader.exists(entry.image_path):
                     check(load(entry.image_path) is Texture2D,"relic texture decodes")
+    # First four art pilots are bundled, while named level IDs remain stable.
+    for w in range(4):
+        var scene_path:=Locations.image_path(w,1)
+        check(ResourceLoader.exists(scene_path),"offline environment pilot "+str(w))
+        if ResourceLoader.exists(scene_path):
+            var scene:=load(scene_path) as Texture2D
+            check(scene!=null and scene.get_size()==Vector2(1024,1024),"environment dimensions")
+        var thumb_path:="res://assets/lost_ages/locations/thumbnails/%d_01.webp" % w
+        check(ResourceLoader.exists(thumb_path),"offline map thumbnail "+str(w))
+        if ResourceLoader.exists(thumb_path):
+            var thumb:=load(thumb_path) as Texture2D
+            check(thumb!=null and thumb.get_size()==Vector2(320,320),"thumbnail dimensions")
     for cue in ["hammer","undo"]:
         var path:String="res://assets/lost_ages/sfx/"+cue+".wav"
         check(ResourceLoader.exists(path) and load(path) is AudioStream,"offline audio "+cue)
