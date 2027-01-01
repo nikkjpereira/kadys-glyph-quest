@@ -121,6 +121,13 @@ jobs:
           grep -q "PASS: V0.7.5 SPECIALS" build/specials-v075.log
           if grep -E "SCRIPT ERROR|V075 SPECIAL FAIL" build/specials-v075.log; then exit 1; fi
 
+      - name: R03 relic artwork, location and booster regression
+        run: |
+          set -o pipefail
+          timeout 50s godot --headless --path . --script res://tests/ui_r03.gd 2>&1 | tee build/ui-r03.log
+          grep -q "PASS: R03 EXPEDITIONS" build/ui-r03.log
+          if grep -E "SCRIPT ERROR|R03 FAIL" build/ui-r03.log; then exit 1; fi
+
       - name: Capture v0.7.5 home, map and reward presentation
         run: |
           mkdir -p build/visual
@@ -192,9 +199,9 @@ jobs:
           sed -i \
             -e 's/custom_features=""/custom_features="rewarded_rescue_preview"/' \
             -e 's/com.nefariousmedia.kadysglyphquest/com.nefariousmedia.runefall.preview/' \
-            -e 's/version\/code=12/version\/code=14/' \
-            -e 's/version\/name="0.7.5"/version\/name="0.8.0-rescue.2"/' export_presets.cfg
-          sed -i 's/const VERSION := "0.7.5"/const VERSION := "0.8.0-rescue.2"/' scripts/brand_config.gd
+            -e 's/version\/code=13/version\/code=14/' \
+            -e 's/version\/name="0.7.6"/version\/name="0.8.0-rescue.2"/' export_presets.cfg
+          sed -i 's/const VERSION := "0.7.6"/const VERSION := "0.8.0-rescue.2"/' scripts/brand_config.gd
           sed -i "s/use_gradle_build=false/use_gradle_build=true/;s/internet=false/internet=true/" export_presets.cfg
           python3 tools/rescue_android.py
 
@@ -283,7 +290,7 @@ jobs:
         run: |
           set -euo pipefail
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging build/runefall-v0.7.5-debug.apk > build/r02-package.txt
-          grep -F "name='com.nefariousmedia.kadysglyphquest' versionCode='12' versionName='0.7.5'" build/r02-package.txt
+          grep -F "name='com.nefariousmedia.kadysglyphquest' versionCode='13' versionName='0.7.6'" build/r02-package.txt
           grep -F "application-label:'Lost Ages'" build/r02-package.txt
           prior_cert=$(grep -F 'certificate SHA-256 digest:' build/r02-prior-certs.txt)
           current_cert=$(grep -F 'certificate SHA-256 digest:' build/signatures.txt)
@@ -339,7 +346,7 @@ jobs:
       - name: Make APK available to testers
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.rescue_preview && 'Runefall-Rescue-Candidate' || 'Runefall-Android-v0.7.5' }}
+          name: ${{ inputs.rescue_preview && 'Runefall-Rescue-Candidate' || 'Lost-Ages-R03-v0.7.6' }}
           path: |
             build/runefall-v0.7.5-debug.apk
             build/runefall-v0.8.0-rescue.2-preview.apk

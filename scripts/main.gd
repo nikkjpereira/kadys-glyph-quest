@@ -5,6 +5,8 @@ extends Node2D
 const SaveData = preload("res://scripts/save_data.gd")
 const Brand = preload("res://scripts/brand_config.gd")
 const BrandTheme = preload("res://scripts/lost_ages_theme.gd")
+const LocationCredits = preload("res://scripts/location_credits.gd")
+const LocationCatalog = preload("res://scripts/location_catalog.gd")
 const RelicCatalog = preload("res://scripts/relic_catalog.gd")
 const QuestRules = preload("res://scripts/quest_rules.gd")
 const QuestProgress=preload("res://scripts/quest_progress.gd")
@@ -78,6 +80,15 @@ var draw_layout_tablet_portrait := false
 var reference_moves := 12
 var boosters_used := 0
 var impact_fx: Array[Dictionary] = []
+var booster_fx := ""
+var booster_age := 1.0
+var booster_cell := -1
+var booster_tile := -1
+var rewind_cells: Array[int] = []
+var rewind_previous: Array[int] = []
+var relic_textures: Dictionary = {}
+var location_textures: Dictionary = {}
+var image_credit_index:=0
 var impact_flash := 0.0
 var swap_ghosts: Array[Dictionary] = []
 var swap_age := 1.0
@@ -179,7 +190,6 @@ func _ready() -> void:
     art["board_frame"] = load("res://assets/v05/board_frame.png") as Texture2D
     art["render_logo"] = load("res://assets/lost_ages/header.webp") as Texture2D
     art["logo_primary"] = load("res://assets/lost_ages/logo.webp")
-    art["relic_placeholder"] = load("res://assets/lost_ages/emblem.webp") as Texture2D
     art["cracked"] = load("res://assets/v05/cracked.png") as Texture2D
     art["lock"] = load("res://assets/v05/lock.png") as Texture2D
     art["booster_plate"] = load("res://assets/v05/booster_plate.png") as Texture2D
@@ -204,6 +214,15 @@ func _ready() -> void:
         player.volume_db = -7
         add_child(player)
         sound_players[item] = player
+    for cue in ["hammer","undo"]:
+        var player:=AudioStreamPlayer.new()
+        var path: String="res://assets/lost_ages/sfx/"+cue+".wav"
+        if ResourceLoader.exists(path):
+            player.stream=load(path)
+            add_child(player)
+            sound_players[cue]=player
+        else:
+            player.free()
     music_player = AudioStreamPlayer.new()
     music_alt_player = AudioStreamPlayer.new()
     add_child(music_player)
@@ -245,6 +264,9 @@ func _process(delta: float) -> void:
     if confirming_test_reward and ad_activity!=null:
         _reward_result(int(ad_activity.call("pollRescue")))
     clock += delta
+    if booster_age<1.0:
+        booster_age=minf(1.0,booster_age+delta/.68)
+        queue_redraw()
     if victory_spark_age>0.0:
         victory_spark_age=maxf(0.0,victory_spark_age-delta)
     if state=="victory" and not save.next_relic_reward().is_empty() and clock-victory_at>=1.6:
@@ -363,13 +385,14 @@ func _draw() -> void:
         match state:
             "playing","paused","victory","failure","recovery","tutorial":
                 _draw_tablet_game()
-                if state!="playing":_draw_tablet_overlay()
+                if state!="playing" and booster_age>=1.0 and not _scenic_reveal_active():_draw_tablet_overlay()
             "menu":_draw_tablet_menu()
             "levels":_draw_tablet_levels()
             "collection":_draw_tablet_collection()
             "relic_detail":_draw_relic_detail(true)
             "relic_reveal":_draw_relic_reveal(true)
             "settings","settings_fx":_draw_tablet_settings()
+            "image_credits":_draw_image_credits(true)
             "progress":_draw_tablet_progress()
             "achievements":_draw_achievements(true)
             "reset_confirm":
@@ -378,7 +401,7 @@ func _draw() -> void:
     elif draw_layout_tablet_portrait and state in ["playing","paused","victory","failure","recovery","tutorial"]:
         _background()
         _draw_portrait_tablet_game()
-        if state!="playing":_draw_portrait_tablet_overlay()
+        if state!="playing" and booster_age>=1.0 and not _scenic_reveal_active():_draw_portrait_tablet_overlay()
     else:
         if state not in RELIC_SCREENS:_background()
         match state:
@@ -386,6 +409,7 @@ func _draw() -> void:
             "levels":_draw_levels()
             "settings":_draw_settings()
             "settings_fx":_draw_effects_settings()
+            "image_credits":_draw_image_credits(false)
             "progress":_draw_progress()
             "achievements":_draw_achievements(false)
             "collection":_draw_collection()
@@ -393,11 +417,11 @@ func _draw() -> void:
             "relic_reveal":_draw_relic_reveal(false)
             "playing","paused","victory","failure","recovery","tutorial":
                 _draw_game()
-                if state=="paused":_draw_pause()
-                elif state=="victory":_draw_result(true)
-                elif state=="failure":_draw_result(false)
-                elif state=="recovery":_draw_recovery()
-                elif state=="tutorial":_draw_tutorial()
+                if state=="paused" and booster_age>=1.0:_draw_pause()
+                elif state=="victory" and booster_age>=1.0 and not _scenic_reveal_active():_draw_result(true)
+                elif state=="failure" and booster_age>=1.0:_draw_result(false)
+                elif state=="recovery" and booster_age>=1.0:_draw_recovery()
+                elif state=="tutorial" and booster_age>=1.0:_draw_tutorial()
             "reset_confirm":
                 _draw_settings()
                 _draw_reset_confirm()
@@ -665,14 +689,13 @@ func _draw_levels() -> void:
         var unlocked:bool=lvl<=save.unlocked_level(world_index)
         var stars:int=int(save.best_result(world_index,lvl).get("stars",0))
         _panel(rect,Color("#4f296c") if unlocked else Color("#252039"),true,.97)
-        _fancy(str(lvl) if unlocked else "◆",rect.get_center().x,rect.position.y+75,43)
+        _label(str(lvl),rect.get_center().x,rect.position.y+50,34,CREAM if unlocked else MUTED,true)
+        _fit_label(LocationCatalog.title(world_index,lvl),rect.get_center().x,rect.position.y+95,19,rect.size.x-14,CREAM if unlocked else MUTED)
         _label("★".repeat(stars) if stars>0 else ("PLAY" if unlocked else "LOCKED"),
-            rect.get_center().x,rect.position.y+124,18,GOLD if unlocked else MUTED,true)
+            rect.get_center().x,rect.position.y+136,18,GOLD if unlocked else MUTED,true)
         if lvl%3==0:
             var slot:int=int(lvl/3)-1
-            _tex("relic_placeholder",
-                Rect2(rect.position.x+rect.size.x-47,rect.position.y+3,43,43),
-                Color.WHITE if save.has_relic(world_index,slot) else Color(.5,.4,.55,.7))
+            _draw_relic_photo(world_index,slot,Rect2(rect.end.x-43,rect.position.y+4,38,38),save.has_relic(world_index,slot))
     _fancy("WORLD RESTORATION %s / 4" % save.world_stage(world_index),360,1145,24)
     _label("Milestone artifacts unlock at levels 3, 6, 9 and 12.",360,1190,17,CREAM,true)
     _button(Rect2(100,1252,520,75),"PLAY CURRENT LEVEL",true,25)
@@ -758,6 +781,7 @@ func _draw_settings() -> void:
     _button(Rect2(79,1172,559,68),"RESET SAVED PROGRESS",false,22)
     _label("Progress and settings are saved automatically.",360,1282,18,CREAM,true)
     _label("Ads and purchases are disabled in this test version.",360,1307,17,MUTED,true)
+    _button(Rect2(79,1332,559,66),"ENVIRONMENT IMAGE CREDITS",false,21)
 
 func _goal_hud() -> Dictionary:
     var collect_goal:=mode=="arcade" and objective_type=="collect"
@@ -777,7 +801,7 @@ func _draw_game() -> void:
     _fancy(str(score), 105, 245, 35)
     _label("MOVES", 580, 198, 15, GOLD, true)
     _fancy(str(moves_used) if mode=="quest" else str(moves_left), 580, 245, 32)
-    _label("LEVEL %s  •  %s" % [level, WORLD_SHORT[world_index]] if mode=="quest" else "ARCADE  •  %s" % WORLD_SHORT[world_index], 356, 232, 18, INK, true, display_font)
+    _fit_label("LEVEL %s • %s" % [level,LocationCatalog.title(world_index,level)] if mode=="quest" else "ARCADE • %s" % WORLD_SHORT[world_index],356,232,18,290,INK)
     # Compact parchment goal HUD with gem progress and fewer nested boxes.
     _tex("parchment", Rect2(42, 287, 636, 107))
     var hud:=_goal_hud()
@@ -793,7 +817,7 @@ func _draw_game() -> void:
         _draw_star_checkpoints(Rect2(178,349,332,18),hud.ratio)
     # The rim is behind ALL playable gems; the top row is fully visible.
     _tex("board_frame", Rect2(15, 402, 690, 707))
-    _tex("mural_%d" % world_index,Rect2(ORIGIN,CELL*Vector2(8,8)),Color(1,1,1,.55))
+    _draw_board_scene()
     _draw_tiles()
     _label(status_message,360,1140,19,CREAM,true)
     _draw_booster(0,hints_left,"HINT","booster_0")
@@ -805,7 +829,26 @@ func _draw_game() -> void:
     _draw_fx()
     _draw_victory_light_wave()
 
+func _draw_board_scene() -> void:
+    var path:=LocationCatalog.image_path(world_index,level)
+    if not location_textures.has(path):
+        location_textures.clear() # Keep only current stage texture live on mobile.
+        location_textures[path]=load(path) if ResourceLoader.exists(path) else null
+    var tex:=location_textures[path] as Texture2D
+    if tex==null:tex=art.get("mural_%d" % world_index) as Texture2D
+    if tex==null:return
+    var size:=tex.get_size()
+    var edge:=minf(size.x,size.y)
+    var crop:=Rect2((size-Vector2.ONE*edge)*.5,Vector2.ONE*edge)
+    var cleared:=clampf(1.0-float(QuestRules.remaining(board))/maxf(1.0,float(start_gems)),0.0,1.0) if mode=="quest" else 0.0
+    draw_texture_rect_region(tex,Rect2(ORIGIN,Vector2.ONE*CELL*8),crop,Color(1,1,1,.64+.36*cleared))
+
+func _scenic_reveal_active() -> bool:
+    return state=="victory" and mode=="quest" and earned_stars==3 and start_gems>0 and QuestRules.remaining(board)==0 and clock-victory_at<1.2
+
 func _draw_tiles() -> void:
+    if state=="victory" and mode=="quest" and earned_stars==3 and start_gems>0 and QuestRules.remaining(board)==0:
+        return
     for row in range(ROWS):
         for col in range(COLS):
             var idx:=row*COLS+col
@@ -813,6 +856,9 @@ func _draw_tiles() -> void:
             var yy:=ORIGIN.y+float(row)*CELL
             var tile:=board[idx]
             var rect:=Rect2(xx+1,yy+1,CELL-2,CELL-2)
+            if tile==QuestRules.EMPTY and mode=="quest":
+                _rect(rect,Color(.06,.08,.22,.075),4)
+                continue
             _rect(rect.grow(-3),Color(.018,.035,.09,.93),10,Color("#304e7f"),1)
             if save.pref("reactive_light") and not save.pref("low_effects") and not impact_fx.is_empty():
                 _draw_reactive_socket(rect)
@@ -838,6 +884,8 @@ func _draw_tiles() -> void:
                     if int(ghost["target"])==idx:
                         hidden=true
                         break
+            if booster_fx=="undo" and booster_age<1.0 and not save.pref("reduce_motion") and not save.pref("low_effects") and rewind_cells.has(idx):
+                hidden=true
             if not hidden:
                 _draw_live_gem(rect,tile,idx)
             if locks.size()==64 and locks[idx]>0:
@@ -963,6 +1011,53 @@ func _draw_fx() -> void:
         _label(text_value,pos.x+2,yy+3,font_size,Color(.18,.03,.24,t),true,display_font)
         _label(text_value,pos.x,yy,font_size,Color(1,.86,.57,t),true,display_font)
 
+    _draw_booster_effect()
+
+func _draw_booster_effect() -> void:
+    if booster_age>=1.0:return
+    var t:=booster_age
+    var fade:=1.0-t
+    var calm:=save.pref("reduce_motion") or save.pref("low_effects")
+    if booster_fx=="hammer" and booster_cell>=0:
+        var center:=ORIGIN+Vector2(booster_cell%8+.5,floori(booster_cell/8.0)+.5)*CELL
+        if calm:
+            draw_arc(center,CELL*.46,0,TAU,32,Color(1,.73,.3,fade),4,true)
+            return
+        if t<.26:
+            if booster_tile>=0 and booster_tile<gems.size() and gems[booster_tile]!=null:
+                draw_texture_rect(gems[booster_tile],Rect2(center-Vector2.ONE*CELL*.43,Vector2.ONE*CELL*.86),false)
+            var strike:=center+Vector2(CELL*.15,-CELL*(1.4-4.5*t))
+            _tex("booster_1",Rect2(strike-Vector2.ONE*CELL*.65,Vector2.ONE*CELL*1.3))
+        else:
+            var burst:=clampf((t-.26)/.74,0,1)
+            var a:=1.0-burst
+            draw_circle(center,CELL*.55,Color(1,.80,.43,a*.25))
+            draw_arc(center,CELL*(.24+burst*1.05),0,TAU,48,Color(1,.81,.43,a),5,true)
+            for i in range(10):
+                var angle:=float(i)*TAU/10.0
+                var dir:=Vector2.from_angle(angle)
+                var start:=center+dir*CELL*.13
+                var mid:=center+dir*CELL*.43+dir.rotated(PI/2)*CELL*.085
+                var end:=center+dir*CELL*(.61+burst*.65)
+                draw_polyline(PackedVector2Array([start,mid,end]),Color(1,.91,.7,a),3,true)
+                _tex("crystal_shard",Rect2(end-Vector2.ONE*12,Vector2.ONE*24),Color(1,.76,.45,a))
+    elif booster_fx=="undo":
+        for idx in rewind_cells:
+            var center:=ORIGIN+Vector2(idx%8+.5,floori(idx/8.0)+.5)*CELL
+            var phase:=clampf(t*1.5-float(idx/8.0)*.06,0,1)
+            var radius:=CELL*(.47 if calm else (.88-.48*phase))
+            draw_arc(center,radius,-TAU*phase,TAU*(1.0-phase),32,Color(.29,1,1,fade*.87),3,true)
+            if not calm:
+                var old_tile:int=rewind_previous[idx] if idx<rewind_previous.size() else -1
+                var tile:int=board[idx]
+                var shown:int=old_tile if phase<.36 else tile
+                var factor:=maxf(.12,1.0-phase/.36) if phase<.36 else minf(1.0,(phase-.36)/.50+.12)
+                if shown>=0 and shown<gems.size() and gems[shown]!=null:
+                    var side:=CELL*.86*factor
+                    draw_texture_rect(gems[shown],Rect2(center-Vector2.ONE*side*.5,Vector2.ONE*side),false)
+                _tex("magic_glow",Rect2(center-Vector2.ONE*CELL*.6,Vector2.ONE*CELL*1.2),Color(.2,1,.92,fade*.48))
+        _label("REWIND",ORIGIN.x+CELL*4,ORIGIN.y-9,25,Color(.46,1,1,fade),true)
+
 func _modal(dim: float = 0.77) -> void:
     draw_rect(Rect2(0,0,720,1440),Color(0.02,0.01,0.06,dim))
 
@@ -1083,6 +1178,7 @@ func _inside(point: Vector2, x: float, y: float, w: float, h: float) -> bool:
     return Rect2(x,y,w,h).has_point(point)
 
 func _gesture(start: Vector2, finish: Vector2) -> void:
+    if (booster_age<1.0 and state in GAMEPLAY_SCREENS) or _scenic_reveal_active():return
     var p := finish
     if state=="paused" and (guide_open or _help_rect().has_point(p)):
         guide_open=not guide_open
@@ -1109,6 +1205,7 @@ func _gesture(start: Vector2, finish: Vector2) -> void:
         "levels": _touch_levels(p)
         "settings": _touch_settings(p)
         "settings_fx":_touch_effects_settings(p)
+        "image_credits":_touch_image_credits(p,false)
         "progress":
             if _inside(p,48,225,154,64):
                 state="menu"
@@ -1166,7 +1263,7 @@ func _back() -> void:
             state="progress"
         "settings":
             state=settings_return
-        "settings_fx":
+        "settings_fx","image_credits":
             state="settings"
         "reset_confirm":
             state="settings"
@@ -1263,6 +1360,9 @@ func _touch_settings(p: Vector2) -> void:
         state="settings_fx"
     elif _inside(p,79,1172,559,68):
         state="reset_confirm"
+    elif _inside(p,79,1332,559,66):
+        image_credit_index=0
+        state="image_credits"
 
 func _touch_pause(p: Vector2) -> void:
     if _inside(p,116,635,488,78):
@@ -1384,6 +1484,7 @@ func _adjacent(a: int,b: int) -> bool:
     return abs(a%COLS-b%COLS)+abs(int(a/COLS)-int(b/COLS))==1
 
 func _configure_level(w: int, lvl: int) -> void:
+    booster_age=1.0
     world_index = w
     level = lvl
     score_target = 1400 + lvl * 410
@@ -1733,7 +1834,7 @@ func _emit_fx(idx: int,clr: Color) -> void:
         })
 
 func _hammer(idx: int) -> void:
-    if state != "playing" or hammers_left <= 0 or idx < 0 or board[idx] < 0:
+    if state != "playing" or hammers_left <= 0 or idx < 0 or idx>=board.size() or board[idx] < 0:
         status_message = "Select a real gem to break."
         return
     var stars_before:=_eligible_stars()
@@ -1742,6 +1843,10 @@ func _hammer(idx: int) -> void:
     if board[idx] == target_glyph and objective_type == "collect":
         collected += 1
     var old_color := board[idx]
+    booster_fx="hammer"
+    booster_age=0.0
+    booster_cell=idx
+    booster_tile=old_color
     _emit_fx(idx, GEM_COLORS[old_color])
     board[idx] = QuestRules.EMPTY
     if powers.size()==64:powers[idx]=0
@@ -1757,6 +1862,7 @@ func _hammer(idx: int) -> void:
                 if board[cell] == QuestRules.EMPTY:
                     board[cell] = randi_range(0, 5)
     _resolve()
+    _play_sound("hammer")
     status_message = "HAMMER SMASH! +75"
     _celebrate_threshold(stars_before)
     _finish_or_save()
@@ -2047,6 +2153,9 @@ func _undo_last() -> void:
     if undo_left <= 0 or undo_history.is_empty():
         status_message = "No Undo charges or moves to restore."
         return
+    var before_board:=board.duplicate()
+    var before_locks:=locks.duplicate()
+    var before_powers:=powers.duplicate()
     var last: Dictionary = undo_history.pop_back()
     var restored: Array = last["board"]
     board.clear()
@@ -2081,10 +2190,17 @@ func _undo_last() -> void:
     threshold_flash_age=0.0
     hint_cells.clear()
     hammer_mode = false
+    rewind_cells.clear()
+    rewind_previous.assign(before_board)
+    for i in range(board.size()):
+        if before_board[i]!=board[i] or (i<before_locks.size() and before_locks[i]!=locks[i]) or (i<before_powers.size() and before_powers[i]!=powers[i]):
+            rewind_cells.append(i)
+    booster_fx="undo"
+    booster_age=0.0
     status_message = "Last move restored. Choose carefully!"
     _reset_idle()
     _save_current()
-    _play_sound("tap")
+    _play_sound("undo")
     queue_redraw()
 
 
@@ -2281,6 +2397,23 @@ func _relic_action_rect(index:int,wide:bool)->Rect2:
     if wide:return Rect2(430+index*251,743,238,64)
     return Rect2(88,1080+index*74,544,66)
 
+func _draw_relic_photo(world:int,slot:int,rect:Rect2,owned:bool)->void:
+    if not owned:
+        _label("?",rect.get_center().x,rect.position.y+rect.size.y*.70,int(rect.size.y*.54),MUTED,true)
+        return
+    var entry:=RelicCatalog.entry(world,slot)
+    var path:String=entry.get("image_path","")
+    if not relic_textures.has(path):
+        relic_textures[path]=load(path) if ResourceLoader.exists(path) else null
+    var photo:=relic_textures[path] as Texture2D
+    if photo==null:
+        _label("?",rect.get_center().x,rect.position.y+rect.size.y*.70,int(rect.size.y*.54),MUTED,true)
+        return
+    var size:=photo.get_size()
+    var fit:=minf(rect.size.x/size.x,rect.size.y/size.y)
+    size*=fit
+    draw_texture_rect(photo,Rect2(rect.get_center()-size*.5,size),false)
+
 func _draw_relic_entry(world:int,slot:int,wide:bool,revealing:bool)->void:
     var entry:=RelicCatalog.entry(world,slot)
     if entry.is_empty():return
@@ -2289,12 +2422,16 @@ func _draw_relic_entry(world:int,slot:int,wide:bool,revealing:bool)->void:
     _panel(r,BrandTheme.SURFACE,true)
     var top:=r.position.y
     _label("RELIC DISCOVERED" if revealing else "RELIC JOURNAL",cx,top+63,25,GOLD,true)
-    _tex("relic_placeholder",Rect2(cx-70,top+90,140,140))
-    _fit_label(entry.name,cx,top+282,35,r.size.x-68)
-    _fit_label(entry.period,cx,top+322,21,r.size.x-68,MUTED)
-    _fit_label(entry.kind,cx,top+354,21,r.size.x-68)
-    _wrapped_history(entry.history,Rect2(r.position.x+52,top+395,r.size.x-104,200 if wide else 370),25 if wide else 27)
-    _fit_label("Source: "+entry.source,cx,top+(660 if wide else 817),20,r.size.x-68,MUTED)
+    var photo_size:=165.0 if wide else 230.0
+    var shift:=0 if wide else 82
+    _draw_relic_photo(world,slot,Rect2(cx-photo_size/2,top+76,photo_size,photo_size),true)
+    _fit_label(entry.name,cx,top+282+shift,35,r.size.x-68)
+    _fit_label(entry.period,cx,top+322+shift,21,r.size.x-68,MUTED)
+    _fit_label(entry.kind,cx,top+354+shift,21,r.size.x-68)
+    _wrapped_history(entry.history,Rect2(r.position.x+52,top+395+shift,r.size.x-104,200 if wide else 277),25 if wide else 25)
+    _fit_label(entry.image_credit,cx,top+(624 if wide else 766),18,r.size.x-68,MUTED)
+    if world==0:_fit_label("creativecommons.org/licenses/by/4.0/",cx,top+(646 if wide else 794),16,r.size.x-68,MUTED)
+    _fit_label("Source: "+entry.source,cx,top+(664 if wide else 820),20,r.size.x-68,MUTED)
     _button(_relic_action_rect(0,wide),"CONTINUE" if revealing else "BACK TO RELICS",true,22)
     _button(_relic_action_rect(1,wide),"VIEW RELICS" if revealing else "MUSEUM SOURCE",false,21)
     if revealing:_button(_relic_action_rect(2,wide),"MUSEUM SOURCE",false,21)
@@ -2342,8 +2479,8 @@ func _draw_collection_item(slot:int,wide:bool)->void:
     var owned:=save.has_relic(album_world,slot)
     _panel(rect,BrandTheme.SURFACE,false)
     var cx:=rect.get_center().x
-    var size:=188.0 if wide else 112.0
-    _tex("relic_placeholder",Rect2(cx-size/2,rect.position.y+21,size,size),Color.WHITE if owned else Color(.35,.35,.43,.65))
+    var size:=188.0 if wide else 125.0
+    _draw_relic_photo(album_world,slot,Rect2(cx-size/2,rect.position.y+15,size,size),owned)
     var entry:=RelicCatalog.entry(album_world,slot)
     _fit_label(entry.name if owned else "UNDISCOVERED",cx,rect.position.y+(259 if wide else 156),24 if wide else 20,rect.size.x-18,CREAM if owned else MUTED)
     _fit_label("COMPLETE LEVEL %s" % ((slot+1)*3) if not owned else "READ HISTORY",cx,rect.position.y+(306 if wide else 200),19,rect.size.x-18,GOLD if owned else MUTED)
@@ -2363,7 +2500,7 @@ func _draw_portrait_tablet_game() -> void:
     _fancy(str(score),130,262,33)
     _label("MOVES",728,215,19,GOLD,true)
     _fancy(str(moves_used) if mode=="quest" else str(moves_left),728,262,32)
-    _label("LEVEL %s • %s" % [level,WORLD_SHORT[world_index]] if mode=="quest" else "ARCADE • %s" % WORLD_SHORT[world_index],448,246,24,INK,true,display_font)
+    _fit_label("LEVEL %s • %s" % [level,LocationCatalog.title(world_index,level)] if mode=="quest" else "ARCADE • %s" % WORLD_SHORT[world_index],448,246,24,290,INK)
     _tex("parchment",Rect2(30,299,840,104))
     var hud:=_goal_hud()
     _label(hud.title,177,347,25,INK,false,display_font)
@@ -2375,7 +2512,7 @@ func _draw_portrait_tablet_game() -> void:
         _draw_star_checkpoints(Rect2(195,357,481,20),hud.ratio)
     _label("%s / %s" % [hud.display_amount,hud.target],764,378,23,INK,true)
     _tex("board_frame",Rect2(24,376,854,844))
-    _tex("mural_%d" % world_index,Rect2(ORIGIN,CELL*Vector2(8,8)),Color(1,1,1,.63))
+    _draw_board_scene()
     _draw_tiles()
     _label(status_message,450,1223,21,CREAM,true)
     for i in range(4):
@@ -2451,7 +2588,7 @@ func _gesture_portrait_tablet(start:Vector2,p:Vector2)->void:
 
 func _draw_tablet_game() -> void:
     _tex("board_frame",Rect2(17,111,679,697))
-    _tex("mural_%d" % world_index,Rect2(ORIGIN,Vector2(CELL*8,CELL*8)),Color(1,1,1,.62))
+    _draw_board_scene()
     _draw_tiles()
     # Landscape HUD independent from board scale, with a usable right column.
     _draw_logo(825,3,640,190)
@@ -2460,7 +2597,7 @@ func _draw_tablet_game() -> void:
     _rect(Rect2(1470,124,87,69),Color("#352151"),12,GOLD,3)
     _label("II",1514,166,28,CREAM,true)
     _tex("ribbon",Rect2(825,198,611,78))
-    _label("LEVEL %s  •  %s" % [level,WORLD_SHORT[world_index]] if mode=="quest" else "ARCADE  •  %s" % WORLD_SHORT[world_index],1136,248,26,INK,true,display_font)
+    _fit_label("LEVEL %s • %s" % [level,LocationCatalog.title(world_index,level)] if mode=="quest" else "ARCADE • %s" % WORLD_SHORT[world_index],1136,248,26,290,INK)
     _tex("medallion",Rect2(799,289,282,90))
     _tex("medallion",Rect2(1152,289,282,90))
     _label("SCORE",940,317,19,CREAM,true)
@@ -2524,14 +2661,13 @@ func _draw_tablet_levels() -> void:
         var unlocked:bool=lvl<=save.unlocked_level(world_index)
         var stars:int=int(save.best_result(world_index,lvl).get("stars",0))
         _panel(rect,Color("#402a62") if unlocked else Color("#272039"),true)
-        _fancy(str(lvl) if unlocked else "◆",rect.get_center().x,rect.position.y+112,51)
+        _label(str(lvl),rect.get_center().x,rect.position.y+70,42,CREAM if unlocked else MUTED,true)
+        _fit_label(LocationCatalog.title(world_index,lvl),rect.get_center().x,rect.position.y+121,24,rect.size.x-20,CREAM if unlocked else MUTED)
         _label("★".repeat(stars) if stars>0 else ("PLAY" if unlocked else "LOCKED"),
             rect.get_center().x,rect.position.y+167,20,GOLD if unlocked else MUTED,true)
         if lvl%3==0:
             var slot:int=int(lvl/3)-1
-            _tex("relic_placeholder",
-                Rect2(rect.end.x-51,rect.position.y+5,44,44),
-                Color.WHITE if save.has_relic(world_index,slot) else Color(.5,.4,.55,.7))
+            _draw_relic_photo(world_index,slot,Rect2(rect.end.x-51,rect.position.y+5,44,44),save.has_relic(world_index,slot))
     _label("Milestone relics: 3  •  6  •  9  •  12",800,816,25,GOLD,true)
 
 
@@ -2564,6 +2700,7 @@ func _draw_tablet_progress() -> void:
 func _draw_tablet_settings() -> void:
     _fancy("SETTINGS",800,85,49)
     _button(Rect2(50,26,205,75),"BACK")
+    _button(Rect2(1195,26,320,75),"IMAGE CREDITS",false,21)
     var keys:=["music","sfx","haptics","reduce_motion","color_assist","auto_hints","large_text",
     "ambient_motion","gem_shimmer","reactive_light","screen_shake","low_effects"]
     var labels:=["MUSIC","SOUND EFFECTS","VIBRATION","REDUCE MOTION","HIGH CONTRAST","AUTO HINTS","LARGE TEXT",
@@ -2692,8 +2829,13 @@ func _gesture_tablet(start:Vector2,p:Vector2) -> void:
                 save.mark_achievements_seen()
         "achievements":
             if _inside(p,50,30,200,75):state="progress"
+        "image_credits":
+            _touch_image_credits(p,true)
         "settings","settings_fx":
-            if _inside(p,50,26,205,75):
+            if _inside(p,1195,26,320,75):
+                image_credit_index=0
+                state="image_credits"
+            elif _inside(p,50,26,205,75):
                 state="settings" if state=="settings_fx" else settings_return
             else:
                 for i in range(2):
@@ -2760,3 +2902,53 @@ func _touch_effects_settings(p:Vector2) -> void:
     for i in range(keys.size()):
         if _inside(p,75,326+i*135,565,101):
             save.toggle_pref(keys[i]);return
+
+
+func _image_credit_rect(i:int,wide:bool)->Rect2:
+    if wide:
+        match i:
+            0:return Rect2(50,26,205,75)
+            1:return Rect2(180,744,260,68)
+            2:return Rect2(1160,744,260,68)
+            3:return Rect2(470,744,310,68)
+            _:return Rect2(820,744,310,68)
+    match i:
+        0:return Rect2(48,225,154,64)
+        1:return Rect2(65,1190,275,62)
+        2:return Rect2(380,1190,275,62)
+        3:return Rect2(65,1270,275,62)
+        _:return Rect2(380,1270,275,62)
+
+func _draw_image_credits(wide:bool)->void:
+    var row:Dictionary=LocationCredits.RECORDS[image_credit_index]
+    var cx:=800.0 if wide else 360.0
+    if wide:
+        _fancy("ENVIRONMENT IMAGE CREDITS",800,84,42)
+    else:
+        _title("IMAGE CREDITS","Environment artwork sources")
+    _button(_image_credit_rect(0,wide),"BACK")
+    var panel:=Rect2(150,130,1300,580) if wide else Rect2(42,320,636,830)
+    _panel(panel,BrandTheme.SURFACE,false)
+    var top:=panel.position.y
+    _fit_label("%s — %s" % [WORLD_SHORT[int(row.world)],str(row.name)],cx,top+48,32,panel.size.x-60)
+    _fit_label("%d / %d • %s" % [image_credit_index+1,LocationCredits.RECORDS.size(),row.license],cx,top+82,21,panel.size.x-60,GOLD)
+    _wrapped_history(row.title,Rect2(panel.position.x+35,top+103,panel.size.x-70,100),19)
+    _wrapped_history("Creator: "+row.artist,Rect2(panel.position.x+35,top+185,panel.size.x-70,100),21)
+    if row.license=="BSD 3-Clause":
+        _wrapped_history(LocationCredits.BSD_NOTICE,Rect2(panel.position.x+35,top+240,panel.size.x-70,panel.size.y-245),15 if wide else 17)
+    else:
+        _wrapped_history("Source: Wikimedia Commons. Cropped and resized to WebP. "+("Fictional location visual reference; not a historical claim." if int(row.world)==3 else "Modern photograph of a site, object, or reconstruction; not an exact ancient reconstruction."),Rect2(panel.position.x+35,top+255,panel.size.x-70,180),22)
+        if str(row.license).begins_with("CC BY-SA"):
+            _wrapped_history("The adapted image retains its original ShareAlike license.",Rect2(panel.position.x+35,top+410,panel.size.x-70,100),19)
+    _button(_image_credit_rect(1,wide),"PREVIOUS",false,19)
+    _button(_image_credit_rect(2,wide),"NEXT",true,19)
+    _button(_image_credit_rect(3,wide),"SOURCE",false,19)
+    _button(_image_credit_rect(4,wide),"LICENSE",false,19)
+
+func _touch_image_credits(p:Vector2,wide:bool)->void:
+    var row:Dictionary=LocationCredits.RECORDS[image_credit_index]
+    if _image_credit_rect(0,wide).has_point(p):state="settings"
+    elif _image_credit_rect(1,wide).has_point(p):image_credit_index=posmod(image_credit_index-1,LocationCredits.RECORDS.size())
+    elif _image_credit_rect(2,wide).has_point(p):image_credit_index=posmod(image_credit_index+1,LocationCredits.RECORDS.size())
+    elif _image_credit_rect(3,wide).has_point(p):OS.shell_open(row.source)
+    elif _image_credit_rect(4,wide).has_point(p):OS.shell_open(row.license_url)
